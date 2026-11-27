@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Редактор форм 1С</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>Редактор форм</h1>
+        </div>
+        <div class="topbar-side">
+          <p class="presence" id="presence">В файле: вы</p>
+          <p class="topbar-meta">Прототип, версия 1</p>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar sidebar-left" id="sidebar-left" aria-label="Страницы и слои">
+          <section class="panel panel-pages" aria-labelledby="pages-title">
+            <header class="panel-header">
+              <h2 id="pages-title">Страницы</h2>
+              <button type="button" class="icon-button" id="add-page" aria-label="Добавить страницу">+</button>
+            </header>
+            <ul id="page-list" class="page-list"></ul>
+          </section>
+
+          <section class="panel panel-layers" aria-labelledby="layers-title">
+            <header class="panel-header">
+              <h2 id="layers-title">Слои</h2>
+            </header>
+            <input id="layer-search" class="layer-search" type="search" placeholder="Поиск по имени, заголовку, виду" autocomplete="off" spellcheck="false" aria-label="Поиск слоёв">
+            <div id="layer-tree"></div>
+          </section>
+          <div class="sidebar-resize" id="sidebar-left-resize" role="separator" aria-orientation="vertical" aria-label="Ширина левой панели" title="Потяните, чтобы изменить ширину" tabindex="0" aria-valuemin="200" aria-valuemax="720" aria-valuenow="320"></div>
+        </aside>
+
+        <main class="canvas" id="canvas" aria-label="Холст">
+          <div class="canvas-toolbar">
+            <div class="toolbar-group toolbar-later">
+              <button type="button" class="toolbar-button" id="toggle-rulers" title="Линейки (Shift+R)" aria-pressed="false">Линейки</button>
+              <button type="button" class="toolbar-button" id="toggle-layout" title="Направляющие макета (Shift+G)" aria-pressed="false">Сетка</button>
+            </div>
+            <div class="form-title-slot">
+              <button type="button" id="form-title" class="form-title">Новая форма</button>
+              <input id="form-title-input" class="form-title-input" hidden autocomplete="off" spellcheck="false" aria-label="Заголовок формы">
+            </div>
+            <div class="toolbar-edge">
+              <div class="history-pair">
+                <button type="button" class="icon-button history-button" id="redo" title="Повторить" aria-label="Повторить">
+                  <svg class="history-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M16.8 14.6A6.2 6.2 0 1 0 9.4 7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+                    <path d="M9.15 4.55 6.15 7.15 9.55 9.35Z" fill="currentColor"></path>
+                  </svg>
+                </button>
+                <button type="button" class="icon-button history-button" id="undo" title="Отменить" aria-label="Отменить">
+                  <svg class="history-icon is-forward" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M16.8 14.6A6.2 6.2 0 1 0 9.4 7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+                    <path d="M9.15 4.55 6.15 7.15 9.55 9.35Z" fill="currentColor"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="align-bar" class="align-bar" hidden></div>
+          <div class="canvas-viewport" id="canvas-viewport">
+            <div id="ruler-corner" class="ruler-corner" hidden></div>
+            <div id="ruler-x" class="ruler ruler-x" hidden></div>
+            <div id="ruler-y" class="ruler ruler-y" hidden></div>
+            <div id="guide-preview" class="guide-preview" hidden></div>
+            <div id="peer-cursor" class="peer-cursor" hidden>коллега</div>
+            <div class="canvas-scaler" id="canvas-scaler">
+              <div class="canvas-stage" id="canvas-stage"></div>
+            </div>
+            <div id="dock-tip" class="dock-tip" hidden></div>
+            <section class="component-dock" aria-label="Компоненты">
+              <div class="dock-bar" id="palette-mount"></div>
+              <div id="dock-menu" class="dock-menu" role="menu" hidden></div>
+            </section>
+          </div>
+          <div id="file-menu" class="file-menu" hidden></div>
+          <div id="measure-layer" class="measure-layer" hidden></div>
+          <div id="select-marquee" class="select-marquee" hidden></div>
+          <div id="editor-menu" class="editor-menu" hidden></div>
+        </main>
+
+        <aside class="sidebar sidebar-right" aria-label="Свойства">
+          <section class="panel panel-properties" aria-labelledby="properties-heading">
+            <header class="panel-header">
+              <h2 id="properties-heading">Свойства</h2>
+            </header>
+            <div class="properties" id="properties-mount"></div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="statusbar">
+        <span id="status-canvas">Холст пуст</span>
+        <span id="status-count">Элементы: 0</span>
+      </footer>
+    </div>
+    <div id="editor-menu" class="editor-menu" hidden role="menu"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

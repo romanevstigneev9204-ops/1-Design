@@ -1,0 +1,3843 @@
+(function () {
+  "use strict";
+
+  function svg(inner) {
+    return '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true">' + inner + "</svg>";
+  }
+
+  var ICONS = {
+    field: svg('<rect x="1.75" y="3.75" width="12.5" height="8.5" rx="1.5"></rect><path d="M5.2 6.1v3.8"></path>'),
+    label: svg('<path d="M2.25 4.25h11.5"></path><path d="M2.25 8h7.5"></path><path d="M2.25 11.75h10"></path>'),
+    check: svg('<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="2"></rect><path d="M4.6 8.15 7 10.45 11.55 5.55"></path>'),
+    radio: svg('<circle cx="8" cy="8" r="5.25"></circle><circle class="icon-fill" cx="8" cy="8" r="2.15"></circle>'),
+    progress: svg('<rect x="1.75" y="5.5" width="12.5" height="5" rx="2.5"></rect><path d="M1.75 8h7"></path>'),
+    track: svg('<path d="M2 8h12"></path><circle cx="9" cy="8" r="2.2"></circle>'),
+    picture: svg('<rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5"></rect><circle class="icon-fill" cx="5.4" cy="6.15" r="1.05"></circle><path d="M2.4 11.6 5.9 8.5l2.15 1.7 1.9-1.45 3.55 2.85"></path>'),
+    calendar: svg('<rect x="2" y="2.5" width="12" height="11" rx="1.25"></rect><path d="M2 6h12M6 6v7.5M10 6v7.5"></path>'),
+    stub: svg('<rect x="2.25" y="2.75" width="11.5" height="10.5" rx="1.5" stroke-dasharray="2.2 1.5"></rect><path d="M4.5 8h7"></path>'),
+    group: svg('<rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.5"></rect><path d="M1.75 6h12.5"></path>'),
+    commands: svg('<rect x="1.25" y="4.75" width="13.5" height="6.5" rx="1.25"></rect><rect class="icon-fill" x="3.05" y="6.45" width="2.1" height="3.1" rx="0.35"></rect><rect class="icon-fill" x="6.95" y="6.45" width="2.1" height="3.1" rx="0.35"></rect><rect class="icon-fill" x="10.85" y="6.45" width="2.1" height="3.1" rx="0.35"></rect>'),
+    pages: svg('<path d="M2 5.5h5.5V3.5H13.5V12.5H2.5V5.5"></path><path d="M2.5 5.5H8"></path>'),
+    page: svg('<path d="M3 4.5h6V3h4v10H3z"></path>'),
+    buttons: svg('<rect x="1.5" y="5.5" width="5.5" height="5" rx="1"></rect><rect x="9" y="5.5" width="5.5" height="5" rx="1"></rect>'),
+    columns: svg('<rect x="1.75" y="2.5" width="12.5" height="11" rx="1"></rect><path d="M1.75 6.25h12.5M6.5 6.25V13.5M10.5 6.25V13.5"></path>'),
+    popup: svg('<rect x="1.75" y="4" width="12.5" height="8" rx="1.25"></rect><path d="M10 6.5 12.2 8 10 9.5"></path>'),
+    context: svg('<path d="M3 3.5h10v7.5H8.5L6 13.2V11H3z"></path>'),
+    button: svg('<rect x="1.5" y="4.75" width="13" height="6.5" rx="3.25"></rect>'),
+    link: svg('<path d="M3 11.5 8.2 4.2"></path><path d="M4 12.2h8"></path>'),
+    table: svg('<rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.25"></rect><path d="M1.75 6h12.5M1.75 9.75h12.5M6.4 2.25v11.5"></path>'),
+    search: svg('<circle cx="7" cy="7" r="3.2"></circle><path d="M9.4 9.4 13 13"></path>'),
+    status: svg('<path d="M2.5 5h11"></path><path d="M2.5 8h8"></path><path d="M2.5 11h6"></path>'),
+    form: svg('<rect x="2" y="1.75" width="12" height="12.5" rx="1.5"></rect><path d="M2 5.25h12"></path>')
+  };
+
+  var CATALOG = [
+    { group: "Поля", id: "input", label: "Поле ввода", view: "ПолеВвода", canvas: "field", icon: "field" },
+    { group: "Поля", id: "labelField", label: "Поле надписи", view: "ПолеНадписи", canvas: "labelField", icon: "label" },
+    { group: "Поля", id: "checkbox", label: "Поле флажка", view: "ПолеФлажка", canvas: "checkbox", icon: "check" },
+    { group: "Поля", id: "radio", label: "Поле переключателя", view: "ПолеПереключателя", canvas: "radio", icon: "radio" },
+    { group: "Поля", id: "progress", label: "Поле индикатора", view: "ПолеИндикатора", canvas: "progress", icon: "progress" },
+    { group: "Поля", id: "track", label: "Поле полосы регулирования", view: "ПолеПолосыРегулирования", canvas: "track", icon: "track" },
+    { group: "Поля", id: "pictureField", label: "Поле картинки", view: "ПолеКартинки", canvas: "pictureField", icon: "picture" },
+    { group: "Поля", id: "calendar", label: "Поле календаря", view: "ПолеКалендаря", canvas: "calendar", icon: "calendar" },
+    { group: "Поля", id: "period", label: "Поле периода", view: "ПолеПериода", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "textDoc", label: "Поле текстового документа", view: "ПолеТекстовогоДокумента", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "spreadsheet", label: "Поле табличного документа", view: "ПолеТабличногоДокумента", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "formatted", label: "Поле форматированного документа", view: "ПолеФорматированногоДокумента", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "html", label: "Поле HTML-документа", view: "ПолеHTMLДокумента", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "pdf", label: "Поле PDF-документа", view: "ПолеPDFДокумента", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "chart", label: "Поле диаграммы", view: "ПолеДиаграммы", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "gantt", label: "Поле диаграммы Ганта", view: "ПолеДиаграммыГанта", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "dendrogram", label: "Поле дендрограммы", view: "ПолеДендрограммы", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "geo", label: "Поле географической схемы", view: "ПолеГеографическойСхемы", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "schema", label: "Поле графической схемы", view: "ПолеГрафическойСхемы", canvas: "stub", icon: "stub" },
+    { group: "Поля", id: "planner", label: "Поле планировщика", view: "ПолеПланировщика", canvas: "stub", icon: "stub" },
+    { group: "Группы", id: "group", label: "Обычная группа", view: "ОбычнаяГруппа", canvas: "group", icon: "group" },
+    { group: "Группы", id: "commands", label: "Командная панель", view: "КоманднаяПанель", canvas: "commands", icon: "commands" },
+    { group: "Группы", id: "pages", label: "Страницы", view: "Страницы", canvas: "pages", icon: "pages" },
+    { group: "Группы", id: "page", label: "Страница", view: "Страница", canvas: "page", icon: "page" },
+    { group: "Группы", id: "buttonGroup", label: "Группа кнопок", view: "ГруппаКнопок", canvas: "buttonGroup", icon: "buttons" },
+    { group: "Группы", id: "columnGroup", label: "Группа колонок", view: "ГруппаКолонок", canvas: "columnGroup", icon: "columns" },
+    { group: "Группы", id: "popup", label: "Подменю", view: "Подменю", canvas: "popup", icon: "popup" },
+    { group: "Группы", id: "context", label: "Контекстное меню", view: "КонтекстноеМеню", canvas: "context", icon: "context" },
+    { group: "Кнопки", id: "button", label: "Обычная кнопка", view: "ОбычнаяКнопка", canvas: "button", icon: "button" },
+    { group: "Кнопки", id: "commandButton", label: "Кнопка командной панели", view: "КнопкаКоманднойПанели", canvas: "commandButton", icon: "button" },
+    { group: "Кнопки", id: "hyperlink", label: "Гиперссылка", view: "Гиперссылка", canvas: "hyperlink", icon: "link" },
+    { group: "Кнопки", id: "commandHyperlink", label: "Гиперссылка командной панели", view: "ГиперссылкаКоманднойПанели", canvas: "commandHyperlink", icon: "link" },
+    { group: "Таблица", id: "table", label: "Таблица", view: "ТаблицаФормы", canvas: "table", icon: "table" },
+    { group: "Декорации", id: "decorationLabel", label: "Декорация-надпись", view: "Надпись", canvas: "label", icon: "label" },
+    { group: "Декорации", id: "decorationPicture", label: "Декорация-картинка", view: "Картинка", canvas: "decorationPicture", icon: "picture" },
+    { group: "Дополнения", id: "search", label: "Строка поиска", view: "ОтображениеСтрокиПоиска", canvas: "search", icon: "search" },
+    { group: "Дополнения", id: "searchControl", label: "Управление поиском", view: "УправлениеПоиском", canvas: "searchControl", icon: "search" },
+    { group: "Дополнения", id: "viewStatus", label: "Состояние просмотра", view: "ОтображениеСостоянияПросмотра", canvas: "viewStatus", icon: "status" }
+  ];
+
+  var TYPES = {};
+  CATALOG.forEach(function (item) {
+    TYPES[item.id] = item;
+  });
+
+  var CONTAINERS = {
+    group: true,
+    commands: true,
+    pages: true,
+    page: true,
+    buttonGroup: true,
+    columnGroup: true,
+    popup: true,
+    context: true
+  };
+
+  var frameCount = 0;
+  var pageCount = 0;
+  var zoom = 1;
+  var CANVAS_MIN = -5000;
+  var CANVAS_MAX = 5000;
+  var CANVAS_SIZE = CANVAS_MAX - CANVAS_MIN;
+
+  function canvasOffset(value) {
+    return value - CANVAS_MIN;
+  }
+
+  function clampCanvas(value) {
+    if (value < CANVAS_MIN) return CANVAS_MIN;
+    if (value > CANVAS_MAX) return CANVAS_MAX;
+    return value;
+  }
+
+  function nextFrameOrigin(page) {
+    var gap = 28;
+    var x = 0;
+    for (var i = 0; i < page.frames.length; i += 1) {
+      var frame = page.frames[i];
+      x = Math.max(x, frame.x + frame.width + gap);
+    }
+    return { x: x, y: 0 };
+  }
+
+  function createFrame(page) {
+    frameCount += 1;
+    var index = page.frames.length + 1;
+    var origin = nextFrameOrigin(page);
+    return {
+      id: "frame-" + frameCount,
+      type: "frame",
+      name: "Форма" + frameCount,
+      title: index === 1 ? "Новая форма" : "Новая форма " + index,
+      view: "Управляемая форма",
+      x: origin.x,
+      y: origin.y,
+      width: 360,
+      height: 420,
+      children: [],
+      guides: [],
+      layout: { kind: "columns", count: 3, gap: 16 },
+      client: "desktop"
+    };
+  }
+
+  function createPage() {
+    pageCount += 1;
+    var page = {
+      id: "board-" + pageCount,
+      title: "Страница " + pageCount,
+      frames: [],
+      sections: [],
+      comments: []
+    };
+    page.frames.push(createFrame(page));
+    return page;
+  }
+
+  var pages = [createPage()];
+  var currentPageId = pages[0].id;
+  var selectedId = pages[0].frames[0].id;
+  var selectedIds = [selectedId];
+  var historyPast = [];
+  var historyFuture = [];
+  var historyMute = false;
+  var statusNote = "";
+  var fragments = [];
+  var showRulers = false;
+  var showLayout = false;
+  var previewOn = false;
+  var previewReturnId = null;
+  var laterTool = null;
+  var linkFromId = null;
+  var inspectorOn = false;
+  var styleClip = null;
+  var activeCommentId = null;
+  var guideDrag = null;
+  var peerCursors = {};
+  var peerStamp = 0;
+  var saveTimer = null;
+  var clipboard = [];
+  var dupLink = null;
+  var spaceHold = null;
+  var layerQuery = "";
+  var menuPoint = null;
+  var propHist = false;
+  var nextSerial = 1;
+  var nameCount = {};
+
+  var viewport = document.getElementById("canvas-viewport");
+  var scaler = document.getElementById("canvas-scaler");
+  var stage = document.getElementById("canvas-stage");
+  var layerTree = document.getElementById("layer-tree");
+  var pageList = document.getElementById("page-list");
+  var propertiesMount = document.getElementById("properties-mount");
+  var statusCanvas = document.getElementById("status-canvas");
+  var statusCount = document.getElementById("status-count");
+  var paletteMount = document.getElementById("palette-mount");
+  var docName = document.getElementById("doc-name");
+  var zoomLabel = document.getElementById("zoom-label");
+
+  viewport.addEventListener("click", function (event) {
+    if (Date.now() < ignoreClickUntil) return;
+    var pin = event.target.closest("[data-comment]");
+    if (pin) {
+      activeCommentId = pin.getAttribute("data-comment");
+      renderProperties();
+      return;
+    }
+    if (laterTool === "comment") {
+      placeComment(event);
+      return;
+    }
+    if (laterTool === "link") {
+      placeLink(event);
+      return;
+    }
+    if (previewOn) {
+      var tab = event.target.closest(".tab[data-id]");
+      if (tab) {
+        select(tab.getAttribute("data-id"));
+        return;
+      }
+      var linked = event.target.closest(".control");
+      if (linked) followLink(findNode(linked.getAttribute("data-id")));
+      return;
+    }
+    if (canvasTool === "hand") return;
+    if (event.target.closest(".resize-handle")) return;
+    var node = event.target.closest("[data-id]");
+    if (node && viewport.contains(node)) {
+      select(node.getAttribute("data-id"), event.shiftKey ? "toggle" : "replace");
+      return;
+    }
+    var frame = frameContaining(selectedId) || currentPage().frames[0];
+    if (frame) select(frame.id);
+  });
+
+  viewport.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    var node = event.target.closest("[data-id]");
+    if (!node || !viewport.contains(node)) return;
+    event.preventDefault();
+    select(node.getAttribute("data-id"));
+  });
+
+  viewport.addEventListener(
+    "wheel",
+    function (event) {
+      event.preventDefault();
+      if (!event.ctrlKey) {
+        panY -= event.deltaY;
+        applyZoom();
+        if (altHeld) renderMeasures();
+        return;
+      }
+      if (!event.deltaY) return;
+      var direction = event.deltaY > 0 ? -1 : 1;
+      setZoomAt(zoom + direction * 0.1, event.clientX, event.clientY);
+    },
+    { passive: false }
+  );
+
+  layerTree.addEventListener("click", function (event) {
+    var row = event.target.closest(".layer-item");
+    if (!row) return;
+    select(row.getAttribute("data-id"), event.shiftKey ? "toggle" : "replace");
+  });
+
+  function currentPage() {
+    for (var i = 0; i < pages.length; i += 1) {
+      if (pages[i].id === currentPageId) return pages[i];
+    }
+    return pages[0];
+  }
+
+  function pageById(id) {
+    for (var i = 0; i < pages.length; i += 1) {
+      if (pages[i].id === id) return pages[i];
+    }
+    return null;
+  }
+
+  function findInTree(id, node) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    var children = node.children || [];
+    for (var i = 0; i < children.length; i += 1) {
+      var found = findInTree(id, children[i]);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function findNode(id) {
+    for (var p = 0; p < pages.length; p += 1) {
+      if (pages[p].id === id) return pages[p];
+      for (var f = 0; f < pages[p].frames.length; f += 1) {
+        var found = findInTree(id, pages[p].frames[f]);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  function frameContaining(id) {
+    for (var p = 0; p < pages.length; p += 1) {
+      for (var f = 0; f < pages[p].frames.length; f += 1) {
+        var frame = pages[p].frames[f];
+        if (containsId(frame, id)) return frame;
+      }
+    }
+    return null;
+  }
+
+  function selectionOnPage(page) {
+    for (var i = 0; i < page.frames.length; i += 1) {
+      if (containsId(page.frames[i], selectedId)) return true;
+    }
+    return false;
+  }
+
+  function containsId(node, id) {
+    if (node.id === id) return true;
+    for (var i = 0; i < node.children.length; i += 1) {
+      if (containsId(node.children[i], id)) return true;
+    }
+    return false;
+  }
+
+  function parentForNewItem() {
+    var selected = findNode(selectedId);
+    var frame = frameContaining(selectedId);
+    if (!frame) return null;
+    if (selected && selected.type === "frame") return selected;
+    if (selected && CONTAINERS[selected.type]) return selected;
+    return frame;
+  }
+
+  function showPage(pageId) {
+    var page = null;
+    for (var i = 0; i < pages.length; i += 1) {
+      if (pages[i].id === pageId) page = pages[i];
+    }
+    if (!page) return;
+    currentPageId = page.id;
+    var allowed = [];
+    page.frames.forEach(function (frame) {
+      function walk(item) {
+        allowed.push(item.id);
+        (item.children || []).forEach(walk);
+      }
+      walk(frame);
+    });
+    var kept = selectedIds.filter(function (id) {
+      return allowed.indexOf(id) !== -1;
+    });
+    if (!kept.length) focusSelection(page.frames.length ? page.frames[0].id : null);
+    else {
+      selectedIds = kept;
+      if (kept.indexOf(selectedId) < 0) selectedId = kept[kept.length - 1];
+    }
+    render();
+  }
+
+  function deletePage(pageId) {
+    if (pages.length <= 1) return;
+    remember();
+    var index = -1;
+    for (var i = 0; i < pages.length; i += 1) {
+      if (pages[i].id === pageId) index = i;
+    }
+    if (index < 0) return;
+    var removed = pages[index];
+    pages.splice(index, 1);
+    if (currentPageId === removed.id) {
+      var next = pages[Math.min(index, pages.length - 1)];
+      currentPageId = next.id;
+      focusSelection(next.frames.length ? next.frames[0].id : null);
+    }
+    render();
+  }
+
+  function startRename(pageId) {
+    var page = pageById(pageId);
+    if (!page) return;
+    if (currentPageId !== pageId) showPage(pageId);
+    if (pageList.querySelector(".page-title-input")) return;
+    var button = pageList.querySelector('.page-item[data-page="' + pageId + '"]');
+    if (!button) return;
+    var input = document.createElement("input");
+    input.className = "page-title-input";
+    input.type = "text";
+    input.value = page.title;
+    input.setAttribute("aria-label", "Имя страницы");
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    button.replaceWith(input);
+    input.focus();
+    input.select();
+    var done = false;
+    function commit(save) {
+      if (done) return;
+      done = true;
+      if (save) {
+        var value = input.value.trim();
+        if (value && value !== page.title) {
+          remember();
+          page.title = value;
+        }
+      }
+      render();
+    }
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commit(true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        commit(false);
+      }
+    });
+    input.addEventListener("blur", function () {
+      commit(true);
+    });
+  }
+
+  function addPage() {
+    remember();
+    var page = createPage();
+    pages.push(page);
+    currentPageId = page.id;
+    focusSelection(page.frames[0].id);
+    render();
+  }
+
+  function addFrame() {
+    remember();
+    var page = currentPage();
+    var frame = createFrame(page);
+    page.frames.push(frame);
+    focusSelection(frame.id);
+    render();
+    var sheet = stage.querySelector('.form-sheet[data-id="' + frame.id + '"]');
+    if (sheet && sheet.scrollIntoView) sheet.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }
+
+  function parentOfNode(id) {
+    function walk(node) {
+      var children = node.children || [];
+      for (var i = 0; i < children.length; i += 1) {
+        if (children[i].id === id) return node;
+        var found = walk(children[i]);
+        if (found) return found;
+      }
+      return null;
+    }
+    for (var p = 0; p < pages.length; p += 1) {
+      for (var f = 0; f < pages[p].frames.length; f += 1) {
+        var found = walk(pages[p].frames[f]);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  function isTyping(event) {
+    function field(el) {
+      if (!el || !el.tagName) return false;
+      return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable;
+    }
+    return field(event.target) || field(document.activeElement);
+  }
+
+  function focusSelection(id) {
+    selectedId = id || null;
+    selectedIds = selectedId ? [selectedId] : [];
+  }
+
+  function selectionList() {
+    return selectedIds
+      .map(function (id) {
+        return findNode(id);
+      })
+      .filter(function (node) {
+        return node && !node.frames;
+      });
+  }
+
+  function captureState() {
+    return JSON.parse(
+      JSON.stringify({
+        pages: pages,
+        selectedIds: selectedIds,
+        selectedId: selectedId,
+        currentPageId: currentPageId,
+        nextSerial: nextSerial,
+        nameCount: nameCount,
+        frameCount: frameCount,
+        pageCount: pageCount,
+        fragments: fragments
+      })
+    );
+  }
+
+  function restoreState(state) {
+    historyMute = true;
+    pages = state.pages;
+    selectedIds = state.selectedIds.slice();
+    selectedId = state.selectedId;
+    currentPageId = state.currentPageId;
+    nextSerial = state.nextSerial;
+    nameCount = state.nameCount;
+    frameCount = state.frameCount;
+    pageCount = state.pageCount;
+    fragments = state.fragments || [];
+    dropSections(pages);
+    historyMute = false;
+    render();
+    updateHistoryButtons();
+    scheduleSave();
+  }
+
+  function remember() {
+    if (historyMute) return;
+    historyPast.push(captureState());
+    if (historyPast.length > 100) historyPast.shift();
+    historyFuture = [];
+    updateHistoryButtons();
+    scheduleSave();
+  }
+
+  function undo() {
+    if (!historyPast.length) return;
+    historyFuture.push(captureState());
+    restoreState(historyPast.pop());
+    updateHistoryButtons();
+  }
+
+  function redo() {
+    if (!historyFuture.length) return;
+    historyPast.push(captureState());
+    restoreState(historyFuture.pop());
+    updateHistoryButtons();
+  }
+
+  function updateHistoryButtons() {
+    var undoButton = document.getElementById("undo");
+    var redoButton = document.getElementById("redo");
+    if (undoButton) undoButton.disabled = !historyPast.length;
+    if (redoButton) redoButton.disabled = !historyFuture.length;
+  }
+
+  function pageOfFrame(frameId) {
+    for (var p = 0; p < pages.length; p += 1) {
+      for (var f = 0; f < pages[p].frames.length; f += 1) {
+        if (pages[p].frames[f].id === frameId) return { page: pages[p], index: f };
+      }
+    }
+    return null;
+  }
+
+  function removeNode(id) {
+    var node = findNode(id);
+    if (!node || node.frames) return null;
+    if (node.type === "frame") {
+      var located = pageOfFrame(id);
+      if (!located) return null;
+      located.page.frames.splice(located.index, 1);
+      return node;
+    }
+    var parent = parentOfNode(id);
+    if (!parent || !parent.children) return null;
+    var index = -1;
+    for (var i = 0; i < parent.children.length; i += 1) {
+      if (parent.children[i].id === id) index = i;
+    }
+    if (index < 0) return null;
+    parent.children.splice(index, 1);
+    return node;
+  }
+
+  function insertAfter(source, copy) {
+    if (source.type === "frame") {
+      var located = pageOfFrame(source.id);
+      if (!located) return;
+      located.page.frames.splice(located.index + 1, 0, copy);
+      return;
+    }
+    var parent = parentOfNode(source.id);
+    if (!parent) return;
+    var index = -1;
+    for (var i = 0; i < parent.children.length; i += 1) {
+      if (parent.children[i].id === source.id) index = i;
+    }
+    if (index < 0) parent.children.push(copy);
+    else parent.children.splice(index + 1, 0, copy);
+  }
+
+  function freshIdentity(node) {
+    if (node.type === "frame") {
+      frameCount += 1;
+      node.id = "frame-" + frameCount;
+      node.name = "Форма" + frameCount;
+    } else if (TYPES[node.type]) {
+      nameCount[node.type] = (nameCount[node.type] || 0) + 1;
+      node.id = "el-" + nextSerial;
+      nextSerial += 1;
+      node.name = TYPES[node.type].view + nameCount[node.type];
+    } else {
+      node.id = "el-" + nextSerial;
+      nextSerial += 1;
+    }
+    (node.children || []).forEach(freshIdentity);
+  }
+
+  function cloneNode(node) {
+    var copy = JSON.parse(JSON.stringify(node));
+    freshIdentity(copy);
+    return copy;
+  }
+
+  function deleteSelectedObject() {
+    var nodes = selectionList();
+    if (!nodes.length) return;
+    remember();
+    var parentId = null;
+    var primary = selectedId ? findNode(selectedId) : null;
+    if (primary && primary.type !== "frame") {
+      var parent = parentOfNode(primary.id);
+      if (parent) parentId = parent.id;
+    }
+    nodes.sort(function (a, b) {
+      return (b.type === "frame" ? 0 : 1) - (a.type === "frame" ? 0 : 1);
+    });
+    nodes.forEach(function (node) {
+      removeNode(node.id);
+    });
+    if (parentId && findNode(parentId)) focusSelection(parentId);
+    else {
+      var page = currentPage();
+      focusSelection(page.frames.length ? page.frames[0].id : null);
+    }
+    render();
+  }
+
+  function deleteSelectedFrame() {
+    var frame = frameContaining(selectedId);
+    if (!frame) return;
+    remember();
+    var page = currentPage();
+    var index = -1;
+    for (var i = 0; i < page.frames.length; i += 1) {
+      if (page.frames[i].id === frame.id) index = i;
+    }
+    if (index < 0) return;
+    page.frames.splice(index, 1);
+    var next = page.frames[index] || page.frames[index - 1] || null;
+    focusSelection(next ? next.id : null);
+    render();
+  }
+
+  function setZoom(value) {
+    var percent = Math.round(value * 100);
+    if (percent < 10) percent = 10;
+    if (percent > 400) percent = 400;
+    zoom = percent / 100;
+    applyZoom();
+  }
+
+  function setZoomAt(value, clientX, clientY) {
+    var rect = stage.getBoundingClientRect();
+    var localX = (clientX - rect.left) / zoom;
+    var localY = (clientY - rect.top) / zoom;
+    var previous = zoom;
+    setZoom(value);
+    if (zoom === previous) return;
+    panX += localX * (previous - zoom);
+    panY += localY * (previous - zoom);
+    applyZoom();
+    if (altHeld) renderMeasures();
+  }
+
+  var panX = -5000;
+  var panY = -5000;
+
+  function clampPan() {
+    var width = viewport.clientWidth;
+    var height = viewport.clientHeight;
+    var limitX = CANVAS_SIZE * zoom - width;
+    var limitY = CANVAS_SIZE * zoom - height;
+    if (limitX <= 0) panX = (width - CANVAS_SIZE * zoom) / 2;
+    else {
+      if (panX > 0) panX = 0;
+      if (panX < -limitX) panX = -limitX;
+    }
+    if (limitY <= 0) panY = (height - CANVAS_SIZE * zoom) / 2;
+    else {
+      if (panY > 0) panY = 0;
+      if (panY < -limitY) panY = -limitY;
+    }
+  }
+
+  function applyZoom() {
+    clampPan();
+    stage.style.transform = "scale(" + zoom + ")";
+    scaler.style.width = Math.ceil(stage.offsetWidth * zoom) + "px";
+    scaler.style.height = Math.ceil(stage.offsetHeight * zoom) + "px";
+    scaler.style.transform = "translate(" + panX + "px," + panY + "px)";
+    if (zoomLabel) zoomLabel.textContent = Math.round(zoom * 100) + "%";
+    drawRulers();
+  }
+
+  var canvasTool = "cursor";
+  var armedType = null;
+  var altHeld = false;
+  var measurePointer = null;
+  var handDrag = null;
+  var ignoreClickUntil = 0;
+
+  function syncArmed() {
+    var canvas = document.getElementById("canvas");
+    if (!canvas) return;
+    canvas.classList.toggle("is-armed", !!armedType);
+    canvas.classList.toggle("is-hand", canvasTool === "hand" && !armedType);
+    canvas.classList.toggle("is-cursor", canvasTool === "cursor" && !armedType);
+  }
+
+  function releaseSpaceHand() {
+    if (!spaceHold) return;
+    canvasTool = spaceHold;
+    spaceHold = null;
+    if (handDrag) {
+      handDrag = null;
+      var canvas = document.getElementById("canvas");
+      if (canvas) canvas.classList.remove("is-panning");
+    }
+    syncArmed();
+    renderPalette();
+    renderStatus();
+  }
+
+  function disarmTool() {
+    spaceHold = null;
+    laterTool = null;
+    linkFromId = null;
+    armedType = null;
+    canvasTool = "cursor";
+    activeDockGroup = null;
+    syncArmed();
+    renderPalette();
+    renderStatus();
+  }
+
+  function selectCanvasTool(name) {
+    spaceHold = null;
+    laterTool = null;
+    linkFromId = null;
+    canvasTool = name;
+    armedType = null;
+    activeDockGroup = null;
+    if (openDockGroup) closeDockMenu();
+    else renderPalette();
+    syncArmed();
+    renderStatus();
+  }
+
+  function armTool(type) {
+    if (!TYPES[type]) return;
+    spaceHold = null;
+    laterTool = null;
+    linkFromId = null;
+    armedType = type;
+    canvasTool = null;
+    activeDockGroup = TYPES[type].group;
+    if (openDockGroup) closeDockMenu();
+    else renderPalette();
+    syncArmed();
+    renderStatus();
+  }
+
+  function bodyPoint(event, body) {
+    var rect = body.getBoundingClientRect();
+    return {
+      x: Math.round((event.clientX - rect.left) / zoom + body.scrollLeft),
+      y: Math.round((event.clientY - rect.top) / zoom + body.scrollTop)
+    };
+  }
+
+  function placeBox(drag, x, y) {
+    var left = Math.min(drag.startX, x);
+    var top = Math.min(drag.startY, y);
+    var width = Math.abs(x - drag.startX);
+    var height = Math.abs(y - drag.startY);
+    if (left < 0) {
+      width += left;
+      left = 0;
+    }
+    if (top < 0) {
+      height += top;
+      top = 0;
+    }
+    return { x: left, y: top, width: Math.max(0, width), height: Math.max(0, height) };
+  }
+
+  function addElement(type, parent, x, y, width, height) {
+    var spec = TYPES[type];
+    if (!spec || !parent) return false;
+    remember();
+    nameCount[type] = (nameCount[type] || 0) + 1;
+    var number = nameCount[type];
+    var element = {
+      id: "el-" + nextSerial,
+      type: type,
+      canvas: spec.canvas,
+      name: spec.view + number,
+      title: number === 1 ? spec.label : spec.label + " " + number,
+      view: spec.view,
+      x: x,
+      y: y,
+      children: []
+    };
+    if (typeof width === "number") element.width = width;
+    if (typeof height === "number") element.height = height;
+    nextSerial += 1;
+    parent.children.push(element);
+    focusSelection(element.id);
+    render();
+    return true;
+  }
+
+  function select(id, mode) {
+    if (!id) {
+      focusSelection(null);
+      render();
+      return;
+    }
+    if (!findNode(id)) return;
+    if (mode === "toggle") {
+      var index = selectedIds.indexOf(id);
+      if (index >= 0) selectedIds.splice(index, 1);
+      else selectedIds.push(id);
+      selectedId = selectedIds.length ? selectedIds[selectedIds.length - 1] : null;
+    } else if (mode === "add") {
+      if (selectedIds.indexOf(id) < 0) selectedIds.push(id);
+      selectedId = id;
+    } else {
+      focusSelection(id);
+    }
+    render();
+  }
+
+  function markSelection() {
+    stage.querySelectorAll(".form-sheet, .control").forEach(function (el) {
+      el.classList.toggle("is-selected", selectedIds.indexOf(el.getAttribute("data-id")) !== -1);
+    });
+    layerTree.querySelectorAll(".layer-item").forEach(function (row) {
+      if (selectedIds.indexOf(row.getAttribute("data-id")) !== -1) row.setAttribute("aria-current", "true");
+      else row.removeAttribute("aria-current");
+    });
+    pageList.querySelectorAll(".page-item").forEach(function (button) {
+      if (button.getAttribute("data-page") === currentPageId) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    });
+  }
+
+  function countElements(nodes) {
+    return nodes.reduce(function (sum, node) {
+      return sum + 1 + countElements(node.children);
+    }, 0);
+  }
+
+  function shownTitle(node) {
+    if (!String(node.title).trim()) return "без заголовка";
+    return node.title;
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function titleHtml(node) {
+    var empty = !String(node.title).trim();
+    return (
+      '<span class="js-title' +
+      (empty ? " is-placeholder" : "") +
+      '" data-title-for="' +
+      node.id +
+      '">' +
+      escapeHtml(shownTitle(node)) +
+      "</span>"
+    );
+  }
+
+  function childrenHtml(node, emptyText, row) {
+    var inner = node.children.length ? renderControls(node.children) : "";
+    if (!String(inner).trim()) inner = '<p class="control-empty">' + emptyText + "</p>";
+    return '<div class="control-children' + (row ? " control-children-row" : "") + '">' + inner + "</div>";
+  }
+
+  function shell(node, className, body) {
+    var selected = node.id === selectedId ? " is-selected" : "";
+    var sized = typeof node.width === "number" || typeof node.height === "number";
+    var flags = "";
+    if (node.suggested) flags += " is-suggested";
+    if (node.condition) flags += " has-condition";
+    if (node.visible === false) flags += " is-hidden";
+    if (node.enabled === false) flags += " is-disabled";
+    if (node.titlePosition === "top") flags += " is-title-top";
+    if (node.titlePosition === "none") flags += " is-title-none";
+    if (node.fragmentRole) flags += " is-fragment-" + node.fragmentRole;
+    if (node.link) flags += " has-link";
+    if (clientHides(node)) flags += " is-client-off";
+    var style = "";
+    if (typeof node.x === "number" && typeof node.y === "number") {
+      style = "left:" + node.x + "px;top:" + node.y + "px";
+      if (typeof node.width === "number") style += ";width:" + node.width + "px";
+      if (typeof node.height === "number") style += ";height:" + node.height + "px";
+    }
+    if (node.font) style += "font-family:" + escapeHtml(node.font) + ";";
+    if (paintColor(node.color)) style += "color:" + paintColor(node.color) + ";";
+    if (style) style = ' style="' + style + '"';
+    return (
+      '<div class="control ' +
+      className +
+      selected +
+      flags +
+      (sized ? " is-sized" : "") +
+      '"' +
+      style +
+      ' data-canvas="' +
+      node.canvas +
+      '" data-id="' +
+      node.id +
+      '" tabindex="0">' +
+      body +
+      "</div>"
+    );
+  }
+
+  function calendarHtml() {
+    var names = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+    var head = names
+      .map(function (name) {
+        return "<span>" + name + "</span>";
+      })
+      .join("");
+    var cells = "";
+    for (var day = 1; day <= 35; day += 1) {
+      cells += "<span>" + (day <= 30 ? String(day) : "") + "</span>";
+    }
+    return (
+      '<div class="calendar" aria-hidden="true"><div class="calendar-head">' +
+      head +
+      '</div><div class="calendar-grid">' +
+      cells +
+      "</div></div>"
+    );
+  }
+
+  function renderPages(node) {
+    var pageNodes = node.children.filter(function (child) {
+      return child.canvas === "page";
+    });
+    var others = node.children.filter(function (child) {
+      return child.canvas !== "page";
+    });
+    var active = pageNodes[0] || null;
+    pageNodes.forEach(function (page) {
+      if (containsId(page, selectedId)) active = page;
+    });
+    var tabs;
+    if (pageNodes.length) {
+      tabs = pageNodes
+        .map(function (page) {
+          var on = active && page.id === active.id ? " is-on" : "";
+          return '<button type="button" class="tab' + on + '" data-id="' + page.id + '">' + titleHtml(page) + "</button>";
+        })
+        .join("");
+    } else {
+      tabs = '<span class="tab is-on">' + titleHtml(node) + "</span>";
+    }
+    var body = "";
+    if (active) {
+      var pageInner = renderControls(active.children);
+      body = String(pageInner).trim() ? pageInner : '<p class="control-empty">Страница пуста</p>';
+    }
+    var rest = renderControls(others);
+    if (String(rest).trim()) body += rest;
+    if (!String(body).trim()) body = '<p class="control-empty">Нет страниц</p>';
+    return shell(node, "control-pages", '<div class="tabs">' + tabs + '</div><div class="page-body">' + body + "</div>");
+  }
+
+  function renderControl(node) {
+    if (node.canvas === "context") return "";
+    var kind = node.canvas;
+    if (kind === "field") {
+      return shell(node, "control-field", '<div class="field-row">' + titleHtml(node) + '<span class="fake-input" aria-hidden="true"></span></div>');
+    }
+    if (kind === "labelField") {
+      return shell(
+        node,
+        "control-field",
+        '<div class="field-row">' + titleHtml(node) + '<span class="value-text">Значение</span></div>'
+      );
+    }
+    if (kind === "label") return shell(node, "control-text", titleHtml(node));
+    if (kind === "checkbox") {
+      return shell(node, "control-check", '<span class="check-box" aria-hidden="true"></span>' + titleHtml(node));
+    }
+    if (kind === "radio") {
+      return shell(
+        node,
+        "control-radio",
+        titleHtml(node) +
+          '<div class="radio-option"><span class="radio-dot is-on" aria-hidden="true"></span><span>Вариант 1</span></div>' +
+          '<div class="radio-option"><span class="radio-dot" aria-hidden="true"></span><span>Вариант 2</span></div>'
+      );
+    }
+    if (kind === "progress") {
+      return shell(node, "control-progress", titleHtml(node) + '<div class="progress" aria-hidden="true"><span class="progress-fill"></span></div>');
+    }
+    if (kind === "track") {
+      return shell(node, "control-track", titleHtml(node) + '<div class="track" aria-hidden="true"><span class="track-knob"></span></div>');
+    }
+    if (kind === "pictureField") {
+      return shell(node, "control-picture", '<div class="picture-frame">картинка</div>' + titleHtml(node));
+    }
+    if (kind === "calendar") return shell(node, "control-calendar", titleHtml(node) + calendarHtml());
+    if (kind === "stub") {
+      return shell(node, "control-stub", titleHtml(node) + '<span class="stub-view">' + escapeHtml(node.view) + "</span>");
+    }
+    if (kind === "button") return shell(node, "control-button", titleHtml(node));
+    if (kind === "commandButton") return shell(node, "control-command-button", titleHtml(node));
+    if (kind === "hyperlink" || kind === "commandHyperlink") return shell(node, "control-link", titleHtml(node));
+    if (kind === "table") {
+      return shell(
+        node,
+        "control-table",
+        titleHtml(node) + '<div class="fake-table"><div class="table-head">Колонка</div><div></div><div></div></div>'
+      );
+    }
+    if (kind === "group") return shell(node, "control-group", titleHtml(node) + childrenHtml(node, "В группе нет элементов", false));
+    if (kind === "commands") return shell(node, "control-commands", titleHtml(node) + childrenHtml(node, "Панель пуста", true));
+    if (kind === "pages") return renderPages(node);
+    if (kind === "page") {
+      return shell(node, "control-page", '<div class="tab is-on">' + titleHtml(node) + "</div>" + childrenHtml(node, "Страница пуста", false));
+    }
+    if (kind === "buttonGroup") return shell(node, "control-button-group", titleHtml(node) + childrenHtml(node, "Нет кнопок", true));
+    if (kind === "columnGroup") return shell(node, "control-columns", titleHtml(node) + childrenHtml(node, "Нет колонок", false));
+    if (kind === "popup") {
+      return shell(
+        node,
+        "control-popup",
+        titleHtml(node) + '<svg class="chevron icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4.5 10 8 6 11.5"></path></svg>'
+      );
+    }
+    if (kind === "decorationPicture") {
+      return shell(node, "control-picture", '<div class="picture-frame">декорация</div>' + titleHtml(node));
+    }
+    if (kind === "search") {
+      return shell(
+        node,
+        "control-search",
+        '<span class="fake-input search-input">' +
+          svg('<circle cx="7" cy="7" r="3.2"></circle><path d="M9.4 9.4 13 13"></path>').replace('class="icon"', 'class="icon search-glyph"') +
+          titleHtml(node) +
+          "</span>"
+      );
+    }
+    if (kind === "searchControl") {
+      return shell(
+        node,
+        "control-search-button",
+        svg('<circle cx="7" cy="7" r="3.2"></circle><path d="M9.4 9.4 13 13"></path>').replace('class="icon"', 'class="icon search-glyph"') +
+          titleHtml(node)
+      );
+    }
+    if (kind === "viewStatus") return shell(node, "control-status", titleHtml(node));
+    return shell(node, "control-stub", titleHtml(node) + '<span class="stub-view">' + escapeHtml(node.view) + "</span>");
+  }
+
+  function renderControls(nodes) {
+    return nodes.map(renderControl).join("");
+  }
+
+  function resizeHandlesHtml() {
+    return ["n", "s", "e", "w", "nw", "ne", "sw", "se"]
+      .map(function (edge) {
+        return '<span class="resize-handle" data-edge="' + edge + '" title="Изменить размер"></span>';
+      })
+      .join("");
+  }
+
+  function renderFrame(frame) {
+    var selected = frame.id === selectedId ? " is-selected" : "";
+    var empty = !frame.children.length;
+    var body = empty ? "" : renderControls(frame.children);
+    return (
+      '<article class="form-sheet' +
+      selected +
+      '" data-id="' +
+      frame.id +
+      '" tabindex="0" style="left:' +
+      canvasOffset(frame.x) +
+      "px;top:" +
+      canvasOffset(frame.y) +
+      "px;width:" +
+      frame.width +
+      "px;height:" +
+      frame.height +
+      'px">' +
+      '<header class="form-caption">' +
+      titleHtml(frame) +
+      "</header>" +
+      '<div class="form-sheet-body' +
+      (empty ? " is-empty" : "") +
+      '">' +
+      body +
+      "</div>" +
+      guideHtml(frame) +
+      layoutHtml(frame) +
+      resizeHandlesHtml() +
+      "</article>"
+    );
+  }
+
+  function fitStage() {
+    stage.style.width = CANVAS_SIZE + "px";
+    stage.style.height = CANVAS_SIZE + "px";
+  }
+
+  function renderCanvas() {
+    var page = pageExtras(currentPage());
+    if (!page.frames.length) {
+      stage.innerHTML = '<p class="canvas-empty">На странице нет форм</p>' + renderPins(page);
+    } else {
+      stage.innerHTML = page.frames.map(renderFrame).join("") + renderPins(page);
+      page.frames.forEach(paintTitles);
+    }
+    fitStage();
+    applyZoom();
+  }
+
+  var resizeDrag = null;
+
+  function applyFrameBox(frame, sheet) {
+    sheet.style.left = canvasOffset(frame.x) + "px";
+    sheet.style.top = canvasOffset(frame.y) + "px";
+    sheet.style.width = frame.width + "px";
+    sheet.style.height = frame.height + "px";
+  }
+
+  function resizeToPointer(event) {
+    if (!resizeDrag) return;
+    if (!resizeDrag.remembered) {
+      remember();
+      resizeDrag.remembered = true;
+    }
+    var edge = resizeDrag.edge;
+    var dx = (event.clientX - resizeDrag.startX) / zoom;
+    var dy = (event.clientY - resizeDrag.startY) / zoom;
+    var x = resizeDrag.x;
+    var y = resizeDrag.y;
+    var right = resizeDrag.x + resizeDrag.width;
+    var bottom = resizeDrag.y + resizeDrag.height;
+    var has = function (part) {
+      return edge.indexOf(part) !== -1;
+    };
+    if (has("e")) right += dx;
+    if (has("w")) x += dx;
+    if (has("s")) bottom += dy;
+    if (has("n")) y += dy;
+    if (x < CANVAS_MIN) x = CANVAS_MIN;
+    if (y < CANVAS_MIN) y = CANVAS_MIN;
+    if (x > CANVAS_MAX) x = CANVAS_MAX;
+    if (y > CANVAS_MAX) y = CANVAS_MAX;
+    var width = right - x;
+    var height = bottom - y;
+    if (width < 200) {
+      if (has("w") && !has("e")) x = right - 200;
+      width = 200;
+    }
+    if (height < 120) {
+      if (has("n") && !has("s")) y = bottom - 120;
+      height = 120;
+    }
+    resizeDrag.frame.x = Math.round(x);
+    resizeDrag.frame.y = Math.round(y);
+    resizeDrag.frame.width = Math.round(width);
+    resizeDrag.frame.height = Math.round(height);
+    applyFrameBox(resizeDrag.frame, resizeDrag.sheet);
+    fitStage();
+    applyZoom();
+    syncCoordFields(resizeDrag.frame);
+  }
+
+  stage.addEventListener("pointerdown", function (event) {
+    if (canvasTool === "hand" || previewOn || laterTool) return;
+    var handle = event.target.closest(".resize-handle");
+    if (!handle || !stage.contains(handle)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    var sheet = handle.closest(".form-sheet");
+    var frame = findNode(sheet.getAttribute("data-id"));
+    if (!frame) return;
+    focusSelection(frame.id);
+    markSelection();
+    renderProperties();
+    syncDocName();
+    updateFrameActions();
+    resizeDrag = {
+      pointerId: event.pointerId,
+      frame: frame,
+      sheet: sheet,
+      edge: handle.getAttribute("data-edge"),
+      startX: event.clientX,
+      startY: event.clientY,
+      x: frame.x,
+      y: frame.y,
+      width: frame.width,
+      height: frame.height
+    };
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* synthetic pointers in tests have nothing to capture */
+    }
+  });
+
+  window.addEventListener("pointermove", resizeToPointer);
+  window.addEventListener("pointerup", function (event) {
+    if (!resizeDrag || event.pointerId !== resizeDrag.pointerId) return;
+    resizeToPointer(event);
+    resizeDrag = null;
+  });
+  window.addEventListener("pointercancel", function (event) {
+    if (!resizeDrag || event.pointerId !== resizeDrag.pointerId) return;
+    resizeDrag = null;
+  });
+
+  function layerButton(node) {
+    var isFrame = node.type === "frame";
+    var kind = node.suggested ? "предложение" : isFrame ? "Форма" : node.view;
+    var empty = !String(node.title).trim();
+    var current = node.id === selectedId ? ' aria-current="true"' : "";
+    var icon = isFrame ? ICONS.form : ICONS[(TYPES[node.type] || {}).icon] || ICONS.form;
+    return (
+      '<button type="button" class="layer-item" data-id="' +
+      node.id +
+      '"' +
+      current +
+      ">" +
+      icon +
+      '<span class="layer-title js-title' +
+      (empty ? " is-placeholder" : "") +
+      '" data-title-for="' +
+      node.id +
+      '">' +
+      escapeHtml(shownTitle(node)) +
+      "</span>" +
+      '<span class="layer-kind">' +
+      escapeHtml(kind) +
+      "</span></button>"
+    );
+  }
+
+  function layerBranch(node) {
+    var nested = "";
+    if (node.children.length) {
+      nested =
+        '<ul class="layer-children">' +
+        node.children
+          .map(function (child) {
+            return "<li>" + layerBranch(child) + "</li>";
+          })
+          .join("") +
+        "</ul>";
+    } else if (node.type === "frame") {
+      nested = '<p class="layers-empty">На форме нет элементов</p>';
+    }
+    return layerButton(node) + nested;
+  }
+
+  function renderLayers() {
+    var page = pageExtras(currentPage());
+    var frames = page.frames;
+    if (!frames.length) {
+      layerTree.innerHTML = '<p class="layers-empty">На странице нет форм</p>';
+      return;
+    }
+    var tree = frames.length
+      ? '<ul class="layer-root">' +
+        frames
+          .map(function (frame) {
+            return "<li>" + layerBranch(frame) + "</li>";
+          })
+          .join("") +
+        "</ul>"
+      : "";
+    layerTree.innerHTML = tree;
+  }
+
+  function renameIcon() {
+    return (
+      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">' +
+      '<path d="M2.2 11.6 3.4 13.8 6.2 12.8 12.6 6.4 10.4 4.2 4 10.6Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"></path>' +
+      '<path d="M9.6 4.8 11.8 7" fill="none" stroke="currentColor" stroke-width="1.2"></path>' +
+      "</svg>"
+    );
+  }
+
+  function renderPageList() {
+    var canDelete = pages.length > 1;
+    pageList.innerHTML = pages
+      .map(function (page) {
+        var current = page.id === currentPageId ? ' aria-current="true"' : "";
+        return (
+          '<li class="page-row"><button type="button" class="page-item" data-page="' +
+          page.id +
+          '"' +
+          current +
+          '><span class="page-title">' +
+          escapeHtml(page.title) +
+          "</span></button>" +
+          '<button type="button" class="icon-button" data-rename="' +
+          page.id +
+          '" aria-label="Переименовать страницу" title="Переименовать">' +
+          renameIcon() +
+          "</button>" +
+          '<button type="button" class="icon-button" data-delete="' +
+          page.id +
+          '" aria-label="Удалить страницу" title="' +
+          (canDelete ? "Удалить страницу" : "Нельзя удалить последнюю страницу") +
+          '"' +
+          (canDelete ? "" : " disabled") +
+          ">×</button></li>"
+        );
+      })
+      .join("");
+  }
+
+  function sameField(nodes, read) {
+    if (!nodes.length) return { mixed: true, value: "" };
+    var first = read(nodes[0]);
+    for (var i = 1; i < nodes.length; i += 1) {
+      if (read(nodes[i]) !== first) return { mixed: true, value: "" };
+    }
+    return { mixed: false, value: first };
+  }
+
+  function renderProperties() {
+    var nodes = selectionList();
+    var node = nodes.length ? nodes[nodes.length - 1] : null;
+    if (!node || !node.type) {
+      propertiesMount.innerHTML =
+        '<h3 class="properties-kind">Страница</h3>' +
+        '<p class="properties-note">' +
+        escapeHtml(currentPage().title) +
+        "</p>" +
+        '<p class="properties-note">На странице нет формы. Кнопка «Новая форма» добавляет экран формы.</p>';
+      return;
+    }
+    var many = nodes.length > 1;
+    var isFrame = node.type === "frame";
+    var spec = isFrame ? null : TYPES[node.type];
+    var kind = many ? "Выбрано: " + nodes.length : spec ? spec.label : "Форма";
+    var viewField = sameField(nodes, function (item) {
+      return item.type === "frame" ? "Управляемая форма" : item.view;
+    });
+    var nameField = sameField(nodes, function (item) {
+      return item.name;
+    });
+    var titleField = sameField(nodes, function (item) {
+      return item.title;
+    });
+    var view = viewField.mixed ? "Смешано" : viewField.value;
+    propertiesMount.innerHTML =
+      '<h3 class="properties-kind">' +
+      escapeHtml(kind) +
+      "</h3>" +
+      '<p class="properties-note">' +
+      escapeHtml(view) +
+      "</p>" +
+      '<dl class="property-list">' +
+      '<div class="property-row"><dt>Имя</dt><dd>' +
+      escapeHtml(nameField.mixed ? "Смешано" : nameField.value) +
+      "</dd></div>" +
+      '<div class="property-row"><dt><label for="prop-title">Заголовок</label></dt><dd>' +
+      '<input id="prop-title" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
+      escapeHtml(titleField.mixed ? "" : titleField.value) +
+      '" placeholder="' +
+      (titleField.mixed ? "Смешано" : "") +
+      '">' +
+      "</dd></div>" +
+      coordFields(nodes) +
+      '<div class="property-row"><dt>Вид</dt><dd>' +
+      escapeHtml(view) +
+      "</dd></div>" +
+      laterPropertyRows(nodes) +
+      "</dl>" +
+      laterPropertyExtra(nodes);
+
+    var titleNoted = false;
+    document.getElementById("prop-title").addEventListener("input", function (event) {
+      if (!titleNoted) {
+        remember();
+        titleNoted = true;
+      }
+      nodes.forEach(function (item) {
+        item.title = event.target.value;
+        if (item.fragmentRole === "instance") item.overrideTitle = true;
+        if (item.fragmentRole === "master") syncFragmentField(item, "title");
+        paintTitles(item);
+      });
+      syncDocName();
+    });
+    bindCoords(nodes);
+    bindSize(nodes);
+    bindLaterProperties(nodes);
+    var deleteButton = document.getElementById("delete-frame-prop");
+    if (deleteButton) deleteButton.addEventListener("click", deleteSelectedFrame);
+  }
+
+  function nodeSize(node) {
+    var width = typeof node.width === "number" ? node.width : null;
+    var height = typeof node.height === "number" ? node.height : null;
+    if (node.type !== "frame" && (width === null || height === null)) {
+      var el = stage.querySelector('.control[data-id="' + node.id + '"]');
+      if (el) {
+        if (width === null) width = el.offsetWidth;
+        if (height === null) height = el.offsetHeight;
+      }
+    }
+    if (width === null) width = node.type === "frame" ? 360 : 260;
+    if (height === null) height = node.type === "frame" ? 420 : 32;
+    return { w: Math.round(width), h: Math.round(height) };
+  }
+
+  function metricInput(id, label, field) {
+    return (
+      '<label class="metric-field"><span>' +
+      label +
+      '</span><input id="' +
+      id +
+      '" class="title-input coord-input" type="number" step="1" value="' +
+      (field.mixed ? "" : field.value) +
+      '" placeholder="' +
+      (field.mixed ? "Смешано" : "") +
+      '"></label>'
+    );
+  }
+
+  function coordFields(nodes) {
+    var xField = sameField(nodes, function (item) {
+      return Math.round(typeof item.x === "number" ? item.x : 0);
+    });
+    var yField = sameField(nodes, function (item) {
+      return Math.round(typeof item.y === "number" ? item.y : 0);
+    });
+    var wField = sameField(nodes, function (item) {
+      return nodeSize(item).w;
+    });
+    var hField = sameField(nodes, function (item) {
+      return nodeSize(item).h;
+    });
+    return (
+      '<div class="metric-block"><p class="coord-caption">Координаты</p><div class="metric-line">' +
+      metricInput("prop-x", "X", xField) +
+      metricInput("prop-y", "Y", yField) +
+      '</div></div><div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
+      metricInput("prop-w", "Ширина", wField) +
+      metricInput("prop-h", "Высота", hField) +
+      "</div></div>"
+    );
+  }
+
+  function readCoord(input) {
+    if (!input || input.value.trim() === "" || input.value === "-") return null;
+    var value = Number(input.value);
+    if (!isFinite(value)) return null;
+    return Math.round(value);
+  }
+
+  function bindCoords(nodes) {
+    var xInput = document.getElementById("prop-x");
+    var yInput = document.getElementById("prop-y");
+    var noted = false;
+    function write(axis, input) {
+      var value = readCoord(input);
+      if (value === null) return;
+      if (!noted) {
+        remember();
+        noted = true;
+      }
+      nodes.forEach(function (node) {
+        node[axis] = node.type === "frame" ? clampCanvas(value) : value;
+        if (node.type === "frame") {
+          var sheet = stage.querySelector('.form-sheet[data-id="' + node.id + '"]');
+          if (sheet) applyFrameBox(node, sheet);
+        } else {
+          var control = stage.querySelector('.control[data-id="' + node.id + '"]');
+          if (control) control.style[axis === "x" ? "left" : "top"] = value + "px";
+        }
+      });
+      if (nodes.some(function (node) { return node.type === "frame"; })) {
+        fitStage();
+        applyZoom();
+      }
+      if (altHeld) renderMeasures();
+    }
+    xInput.addEventListener("input", function () {
+      write("x", xInput);
+    });
+    yInput.addEventListener("input", function () {
+      write("y", yInput);
+    });
+  }
+
+  function bindSize(nodes) {
+    var wInput = document.getElementById("prop-w");
+    var hInput = document.getElementById("prop-h");
+    var noted = false;
+    function write(axis, input) {
+      var value = readCoord(input);
+      if (value === null) return;
+      if (value < 1) value = 1;
+      if (!noted) {
+        remember();
+        noted = true;
+      }
+      nodes.forEach(function (node) {
+        var size = nodeSize(node);
+        if (axis === "w") node.width = value;
+        else node.height = value;
+        if (node.type !== "frame") {
+          if (typeof node.width !== "number") node.width = size.w;
+          if (typeof node.height !== "number") node.height = size.h;
+        }
+        if (node.type === "frame") {
+          var sheet = stage.querySelector('.form-sheet[data-id="' + node.id + '"]');
+          if (sheet) applyFrameBox(node, sheet);
+        } else {
+          var control = stage.querySelector('.control[data-id="' + node.id + '"]');
+          if (control) {
+            control.classList.add("is-sized");
+            control.style.width = node.width + "px";
+            control.style.height = node.height + "px";
+          }
+        }
+      });
+    }
+    wInput.addEventListener("input", function () {
+      write("w", wInput);
+    });
+    hInput.addEventListener("input", function () {
+      write("h", hInput);
+    });
+  }
+
+  function measureBox(el) {
+    var host = document.getElementById("canvas").getBoundingClientRect();
+    var rect = el.getBoundingClientRect();
+    return {
+      left: rect.left - host.left,
+      top: rect.top - host.top,
+      right: rect.right - host.left,
+      bottom: rect.bottom - host.top
+    };
+  }
+
+  function layoutDistance(pixels) {
+    return Math.round(pixels / zoom);
+  }
+
+  function measureTick(x, y, axis) {
+    return '<span class="measure-tick is-' + axis + '" style="left:' + x + "px;top:" + y + 'px"></span>';
+  }
+
+  function measureLabel(x, y, text) {
+    return '<span class="measure-label" style="left:' + x + "px;top:" + y + 'px">' + text + "</span>";
+  }
+
+  function horizontalGuide(x1, x2, y, distance) {
+    var left = Math.min(x1, x2);
+    var width = Math.abs(x2 - x1);
+    if (width < 1) return "";
+    return (
+      '<span class="measure-line is-h" style="left:' + left + "px;top:" + y + "px;width:" + width + 'px"></span>' +
+      measureTick(x1, y, "v") +
+      measureTick(x2, y, "v") +
+      measureLabel(left + width / 2, y, String(Math.abs(distance)))
+    );
+  }
+
+  function verticalGuide(x, y1, y2, distance) {
+    var top = Math.min(y1, y2);
+    var height = Math.abs(y2 - y1);
+    if (height < 1) return "";
+    return (
+      '<span class="measure-line is-v" style="left:' + x + "px;top:" + top + "px;height:" + height + 'px"></span>' +
+      measureTick(x, y1, "h") +
+      measureTick(x, y2, "h") +
+      measureLabel(x, top + height / 2, String(Math.abs(distance)))
+    );
+  }
+
+  function sharedMiddle(a1, a2, b1, b2) {
+    var start = Math.max(a1, b1);
+    var end = Math.min(a2, b2);
+    if (end > start) return (start + end) / 2;
+    return (a1 + a2 + b1 + b2) / 4;
+  }
+
+  function guidesToFrame(element) {
+    var sheet = element.closest(".form-sheet");
+    if (!sheet || element.classList.contains("form-sheet")) return "";
+    var box = measureBox(element);
+    var frame = measureBox(sheet);
+    var midX = (box.left + box.right) / 2;
+    var midY = (box.top + box.bottom) / 2;
+    return (
+      horizontalGuide(frame.left, box.left, midY, layoutDistance(box.left - frame.left)) +
+      horizontalGuide(box.right, frame.right, midY, layoutDistance(frame.right - box.right)) +
+      verticalGuide(midX, frame.top, box.top, layoutDistance(box.top - frame.top)) +
+      verticalGuide(midX, box.bottom, frame.bottom, layoutDistance(frame.bottom - box.bottom))
+    );
+  }
+
+  function guidesBetween(element, other) {
+    var a = measureBox(element);
+    var b = measureBox(other);
+    var html = "";
+    var midY = sharedMiddle(a.top, a.bottom, b.top, b.bottom);
+    var midX = sharedMiddle(a.left, a.right, b.left, b.right);
+    if (a.right <= b.left) html += horizontalGuide(a.right, b.left, midY, layoutDistance(b.left - a.right));
+    else if (b.right <= a.left) html += horizontalGuide(b.right, a.left, midY, layoutDistance(a.left - b.right));
+    if (a.bottom <= b.top) html += verticalGuide(midX, a.bottom, b.top, layoutDistance(b.top - a.bottom));
+    else if (b.bottom <= a.top) html += verticalGuide(midX, b.bottom, a.top, layoutDistance(a.top - b.bottom));
+    return html;
+  }
+
+  function objectUnderPointer(selectedEl) {
+    if (!measurePointer) return null;
+    var hit = document.elementFromPoint(measurePointer.x, measurePointer.y);
+    if (!hit || !viewport.contains(hit)) return null;
+    var control = hit.closest(".control");
+    if (control && stage.contains(control) && control !== selectedEl) return control;
+    var sheet = hit.closest(".form-sheet");
+    if (!sheet || !stage.contains(sheet) || sheet === selectedEl) return null;
+    var parentSheet = selectedEl.closest(".form-sheet");
+    if (parentSheet && sheet === parentSheet) return null;
+    return sheet;
+  }
+
+  function clearMeasures() {
+    var layer = document.getElementById("measure-layer");
+    if (!layer) return;
+    layer.hidden = true;
+    layer.innerHTML = "";
+  }
+
+  function renderMeasures() {
+    var layer = document.getElementById("measure-layer");
+    if (!layer || !altHeld || !selectedId) {
+      clearMeasures();
+      return;
+    }
+    var selectedEl = stage.querySelector('[data-id="' + selectedId + '"]');
+    if (!selectedEl) {
+      clearMeasures();
+      return;
+    }
+    var other = objectUnderPointer(selectedEl);
+    var html = other ? guidesBetween(selectedEl, other) : guidesToFrame(selectedEl);
+    if (!html) {
+      clearMeasures();
+      return;
+    }
+    layer.innerHTML = html;
+    layer.hidden = false;
+  }
+
+  function paintTitles(node) {
+    var text = shownTitle(node);
+    var empty = !String(node.title).trim();
+    document.querySelectorAll('[data-title-for="' + node.id + '"]').forEach(function (el) {
+      if (el === document.activeElement) return;
+      el.textContent = text;
+      el.classList.toggle("is-placeholder", empty);
+    });
+  }
+
+  function syncDocName() {
+    if (!docName) return;
+    var frame = frameContaining(selectedId);
+    if (!frame) {
+      docName.removeAttribute("data-title-for");
+      docName.textContent = currentPage().title;
+      docName.classList.remove("is-placeholder");
+      return;
+    }
+    docName.setAttribute("data-title-for", frame.id);
+    docName.textContent = shownTitle(frame);
+    docName.classList.toggle("is-placeholder", !String(frame.title).trim());
+  }
+
+  function renderStatus() {
+    var count = currentPage().frames.reduce(function (sum, frame) {
+      return sum + countElements(frame.children);
+    }, 0);
+    statusCount.textContent = "Элементы: " + count;
+    if (statusNote) {
+      statusCanvas.textContent = statusNote;
+      statusNote = "";
+      return;
+    }
+    if (previewOn) {
+      statusCanvas.textContent = "Просмотр формы. Кнопка без связи действие не выполняет";
+      return;
+    }
+    if (laterTool === "comment") {
+      statusCanvas.textContent = "Клик ставит замечание на форму или элемент";
+      return;
+    }
+    if (laterTool === "link") {
+      statusCanvas.textContent = linkFromId ? "Укажите форму или страницу для перехода" : "Выберите кнопку, затем форму или страницу";
+      return;
+    }
+    if (armedType && TYPES[armedType]) {
+      statusCanvas.textContent = "Клик поставит «" + TYPES[armedType].label + "», протягивание задаст размер";
+    } else if (canvasTool === "hand") statusCanvas.textContent = "Рука двигает полотно";
+    else if (!currentPage().frames.length) statusCanvas.textContent = "На странице нет форм";
+    else statusCanvas.textContent = count ? "На холсте есть элементы" : "Холст пуст";
+  }
+
+  function updateFrameActions() {
+    var button = document.getElementById("delete-frame");
+    if (button) button.disabled = !frameContaining(selectedId);
+  }
+
+  var DOCK_GROUPS = ["Поля", "Группы", "Кнопки", "Таблица", "Декорации", "Дополнения"];
+  var openDockGroup = null;
+  var activeDockGroup = null;
+  var dockMenu = document.getElementById("dock-menu");
+  var dockRoot = document.querySelector(".component-dock");
+
+  function dockIcon(item) {
+    return ICONS[item.icon] || ICONS.form;
+  }
+
+  function itemsInGroup(name) {
+    return CATALOG.filter(function (item) {
+      return item.group === name;
+    });
+  }
+
+  function closeDockMenu() {
+    openDockGroup = null;
+    dockMenu.hidden = true;
+    dockMenu.innerHTML = "";
+    renderPalette();
+  }
+
+  function openDockMenu(name) {
+    var items = itemsInGroup(name);
+    openDockGroup = name;
+    activeDockGroup = name;
+    renderPalette();
+    dockMenu.innerHTML =
+      '<p class="dock-menu-caption">' +
+      escapeHtml(name) +
+      "</p>" +
+      items
+        .map(function (item) {
+          return (
+            '<button type="button" class="dock-menu-item" role="menuitem" data-type="' +
+            item.id +
+            '" data-tip="' +
+            escapeHtml(item.label) +
+            '" aria-label="' +
+            escapeHtml(item.label) +
+            '">' +
+            dockIcon(item) +
+            '<span class="dock-menu-label">' +
+            escapeHtml(item.label) +
+            "</span></button>"
+          );
+        })
+        .join("");
+    dockMenu.hidden = false;
+    var tool = paletteMount.querySelector('.dock-tool[data-group="' + name + '"]');
+    var canvasRect = document.getElementById("canvas").getBoundingClientRect();
+    var toolRect = tool.getBoundingClientRect();
+    var width = dockMenu.offsetWidth || 240;
+    var height = dockMenu.offsetHeight || 40;
+    var left = toolRect.left;
+    if (left + width > canvasRect.right - 8) left = canvasRect.right - 8 - width;
+    if (left < canvasRect.left + 8) left = canvasRect.left + 8;
+    var top = toolRect.top - height - 6;
+    if (top < canvasRect.top + 8) top = toolRect.bottom + 6;
+    dockMenu.style.left = left + "px";
+    dockMenu.style.top = top + "px";
+    dockMenu.querySelectorAll("[data-type]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        armTool(button.getAttribute("data-type"));
+      });
+    });
+    watchDockTips(dockMenu);
+  }
+
+  function canvasToolButton(name, title, icon) {
+    var idle = !armedType && !activeDockGroup;
+    var selected = idle && (name === "hand" ? canvasTool === "hand" : canvasTool !== "hand");
+    return (
+      '<button type="button" class="dock-icon' +
+      (selected ? " is-selected" : "") +
+      '" data-canvas-tool="' +
+      name +
+      '" data-tip="' +
+      title +
+      '" aria-label="' +
+      title +
+      '" aria-pressed="' +
+      (selected ? "true" : "false") +
+      '">' +
+      icon +
+      "</button>"
+    );
+  }
+
+  function renderPalette() {
+    var handIcon =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11.2V5.4a1.25 1.25 0 0 1 2.5 0v5.4"></path><path d="M10.5 10.6V4.2a1.25 1.25 0 0 1 2.5 0V11"></path><path d="M13 11.2V5.8a1.25 1.25 0 0 1 2.5 0v5.6"></path><path d="M15.5 11.6V8a1.25 1.25 0 0 1 2.5 0v6.1c0 3.1-2.1 5.6-5.3 5.6h-1.3C8.1 19.7 6.2 17.4 6.2 14.3V8.4a1.25 1.25 0 0 1 2.5 0"></path></svg>';
+    var cursorIcon =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="icon-fill" d="M5.4 3.1 5.1 18.2 9.7 14 12.9 20.7 15.7 19.3 12.4 12.8 18.2 12.4Z"></path></svg>';
+    var tools =
+      '<button type="button" class="dock-text" id="add-frame" data-tip="Новая форма" aria-label="Новая форма">Новая форма</button>' +
+      '<span class="dock-sep" aria-hidden="true"></span>' +
+      canvasToolButton("hand", "Рука", handIcon) +
+      canvasToolButton("cursor", "Курсор", cursorIcon) +
+      '<span class="dock-sep" aria-hidden="true"></span>';
+    paletteMount.innerHTML = tools + DOCK_GROUPS.map(function (name) {
+      var main = itemsInGroup(name)[0];
+      var open = openDockGroup === name;
+      var selected = activeDockGroup === name;
+      return (
+        '<div class="dock-tool" data-group="' +
+        escapeHtml(name) +
+        '">' +
+        '<button type="button" class="dock-icon' +
+        (selected ? " is-selected" : "") +
+        '" data-type="' +
+        main.id +
+        '" data-tip="' +
+        escapeHtml(main.label) +
+        '" aria-label="' +
+        escapeHtml(main.label) +
+        '" aria-pressed="' +
+        (selected ? "true" : "false") +
+        '">' +
+        dockIcon(main) +
+        "</button>" +
+        '<button type="button" class="dock-chevron" data-chevron="' +
+        escapeHtml(name) +
+        '" data-tip="Виды: ' +
+        escapeHtml(name) +
+        '" aria-label="Виды: ' +
+        escapeHtml(name) +
+        '" aria-haspopup="menu" aria-expanded="' +
+        (open ? "true" : "false") +
+        '" aria-controls="dock-menu">' +
+        '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.2 6.6 5 2.4 8.8 6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>' +
+        "</button></div>"
+      );
+    }).join("");
+    paletteMount.querySelectorAll(".dock-icon[data-canvas-tool]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        selectCanvasTool(button.getAttribute("data-canvas-tool"));
+      });
+    });
+    paletteMount.querySelectorAll(".dock-icon[data-type]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        armTool(button.getAttribute("data-type"));
+      });
+    });
+    paletteMount.querySelectorAll(".dock-chevron").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var name = button.getAttribute("data-chevron");
+        if (openDockGroup === name) closeDockMenu();
+        else openDockMenu(name);
+      });
+    });
+    var addForm = document.getElementById("add-frame");
+    if (addForm) addForm.addEventListener("click", addFrame);
+    watchDockTips(paletteMount);
+  }
+
+  function showDockTip(text, el) {
+    var tip = document.getElementById("dock-tip");
+    if (!tip || !text) return;
+    var rect = el.getBoundingClientRect();
+    tip.textContent = text;
+    tip.hidden = false;
+    tip.style.left = rect.left + rect.width / 2 + "px";
+    tip.style.top = rect.top - 8 + "px";
+  }
+
+  function hideDockTip() {
+    var tip = document.getElementById("dock-tip");
+    if (tip) tip.hidden = true;
+  }
+
+  function watchDockTips(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-tip]").forEach(function (el) {
+      el.addEventListener("mouseenter", function () {
+        showDockTip(el.getAttribute("data-tip"), el);
+      });
+      el.addEventListener("mouseleave", hideDockTip);
+      el.addEventListener("focus", function () {
+        showDockTip(el.getAttribute("data-tip"), el);
+      });
+      el.addEventListener("blur", hideDockTip);
+    });
+  }
+
+  function ancestorChain(id) {
+    var node = id ? findNode(id) : null;
+    if (!node) return [];
+    var list = [];
+    var cursor = node;
+    while (cursor && !cursor.frames) {
+      list.unshift(cursor);
+      if (cursor.type === "frame") break;
+      cursor = parentOfNode(cursor.id);
+    }
+    var frame = list.length && list[0].type === "frame" ? list[0] : frameContaining(node.id);
+    var page = null;
+    if (frame) {
+      var located = pageOfFrame(frame.id);
+      if (located) page = located.page;
+    }
+    if (!page) page = currentPage();
+    return [page].concat(list);
+  }
+
+  function currentForm() {
+    var frame = frameContaining(selectedId);
+    if (frame) return frame;
+    var page = currentPage();
+    return page.frames[0] || null;
+  }
+
+  function renderFormTitle() {
+    var button = document.getElementById("form-title");
+    var input = document.getElementById("form-title-input");
+    if (!button || !input) return;
+    if (document.activeElement === input) return;
+    var frame = currentForm();
+    button.hidden = false;
+    input.hidden = true;
+    if (!frame) {
+      button.textContent = currentPage().title || "Новая форма";
+      button.disabled = true;
+      return;
+    }
+    button.disabled = false;
+    button.textContent = shownTitle(frame);
+    button.setAttribute("data-frame", frame.id);
+  }
+
+  function closeFormTitleEditor() {
+    var button = document.getElementById("form-title");
+    var input = document.getElementById("form-title-input");
+    if (!button || !input) return;
+    input.hidden = true;
+    button.hidden = false;
+  }
+
+  function beginFormTitle() {
+    var frame = currentForm();
+    var button = document.getElementById("form-title");
+    var input = document.getElementById("form-title-input");
+    if (!frame || !button || !input) return;
+    input.value = frame.title || "";
+    input.setAttribute("data-frame", frame.id);
+    button.hidden = true;
+    input.hidden = false;
+    input.focus();
+    input.select();
+  }
+
+  function commitFormTitle() {
+    var input = document.getElementById("form-title-input");
+    var frame = input ? findNode(input.getAttribute("data-frame")) : null;
+    var value = input ? input.value.trim() : "";
+    closeFormTitleEditor();
+    if (!frame || !value || value === frame.title) {
+      renderFormTitle();
+      return;
+    }
+    remember();
+    frame.title = value;
+    render();
+  }
+
+  function cancelFormTitle() {
+    closeFormTitleEditor();
+    renderFormTitle();
+  }
+
+  function siblingsOf(node) {
+    if (!node) return [];
+    if (node.type === "frame") {
+      var located = pageOfFrame(node.id);
+      return located ? located.page.frames : [];
+    }
+    var parent = parentOfNode(node.id);
+    return parent && parent.children ? parent.children : [];
+  }
+
+  function selectRelative(step) {
+    var node = selectedId ? findNode(selectedId) : null;
+    if (!node) return;
+    if (step === "child") {
+      var child = (node.children || [])[0];
+      if (child) select(child.id);
+      return;
+    }
+    if (step === "parent") {
+      if (node.type === "frame") return;
+      var parent = parentOfNode(node.id);
+      if (parent) select(parent.id);
+      return;
+    }
+    var list = siblingsOf(node);
+    var index = -1;
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === node.id) index = i;
+    }
+    if (index < 0 || !list.length) return;
+    var next = list[(index + step + list.length) % list.length];
+    select(next.id);
+  }
+
+  function duplicateSelection() {
+    var nodes = selectionList();
+    if (!nodes.length) return;
+    remember();
+    var dx = 16;
+    var dy = 16;
+    if (nodes.length === 1 && dupLink && dupLink.nextId === nodes[0].id) {
+      var prev = findNode(dupLink.prevId);
+      if (prev && typeof prev.x === "number" && typeof nodes[0].x === "number") {
+        dx = nodes[0].x - prev.x;
+        dy = nodes[0].y - prev.y;
+      }
+    }
+    var created = [];
+    nodes.forEach(function (node) {
+      var copy = cloneNode(node);
+      copy.x = (node.x || 0) + dx;
+      copy.y = (node.y || 0) + dy;
+      insertAfter(node, copy);
+      created.push(copy);
+    });
+    if (created.length === 1) dupLink = { prevId: nodes[0].id, nextId: created[0].id };
+    else dupLink = null;
+    selectedIds = created.map(function (item) {
+      return item.id;
+    });
+    selectedId = selectedIds[selectedIds.length - 1];
+    render();
+  }
+
+  function copySelection(cut) {
+    var nodes = selectionList();
+    if (!nodes.length) return;
+    clipboard = nodes.map(function (node) {
+      return JSON.parse(JSON.stringify(node));
+    });
+    if (!cut) return;
+    remember();
+    nodes.forEach(function (node) {
+      removeNode(node.id);
+    });
+    var page = currentPage();
+    focusSelection(page.frames.length ? page.frames[0].id : null);
+    render();
+  }
+
+  function pasteSelection(mode) {
+    if (!clipboard.length) return;
+    var parent = null;
+    var target = selectedId ? findNode(selectedId) : null;
+    if (mode === "here" && menuPoint && findNode(menuPoint.frameId)) parent = findNode(menuPoint.frameId);
+    else if (target && target.type === "frame") parent = target;
+    else if (target && CONTAINERS[target.type]) parent = target;
+    else if (target) parent = parentOfNode(target.id) || frameContaining(target.id);
+    else parent = currentPage().frames[0] || null;
+    if (!parent) return;
+    remember();
+    var minX = clipboard[0].x || 0;
+    var minY = clipboard[0].y || 0;
+    clipboard.forEach(function (raw) {
+      minX = Math.min(minX, raw.x || 0);
+      minY = Math.min(minY, raw.y || 0);
+    });
+    var baseX = target ? target.x || 0 : 0;
+    var baseY = target ? target.y || 0 : 0;
+    var created = clipboard.map(function (raw) {
+      var copy = JSON.parse(JSON.stringify(raw));
+      freshIdentity(copy);
+      if (mode === "here" && menuPoint) {
+        copy.x = menuPoint.x + ((raw.x || 0) - minX);
+        copy.y = menuPoint.y + ((raw.y || 0) - minY);
+      } else if (mode === "over") {
+        copy.x = baseX + ((raw.x || 0) - minX);
+        copy.y = baseY + ((raw.y || 0) - minY);
+      } else {
+        copy.x = (raw.x || 0) + 16;
+        copy.y = (raw.y || 0) + 16;
+      }
+      if (parent.type === "frame" || parent.children) {
+        if (parent.type === "frame" && copy.type === "frame") {
+          var located = pageOfFrame(parent.id);
+          if (located) located.page.frames.splice(located.index + 1, 0, copy);
+        } else parent.children.push(copy);
+      }
+      return copy;
+    });
+    selectedIds = created.map(function (item) {
+      return item.id;
+    });
+    selectedId = selectedIds[selectedIds.length - 1] || null;
+    dupLink = null;
+    render();
+  }
+
+  function replaceFromClipboard() {
+    var target = selectedId ? findNode(selectedId) : null;
+    if (!target || !clipboard.length || target.frames) return;
+    remember();
+    var copy = JSON.parse(JSON.stringify(clipboard[0]));
+    freshIdentity(copy);
+    copy.x = target.x;
+    copy.y = target.y;
+    insertAfter(target, copy);
+    removeNode(target.id);
+    focusSelection(copy.id);
+    render();
+  }
+
+  function selectAll() {
+    var node = selectedId ? findNode(selectedId) : null;
+    if (!node) {
+      selectedIds = currentPage().frames.map(function (frame) {
+        return frame.id;
+      });
+      selectedId = selectedIds.length ? selectedIds[selectedIds.length - 1] : null;
+      render();
+      return;
+    }
+    if (node.type === "frame") {
+      selectedIds = node.children.length ? node.children.map(function (child) { return child.id; }) : [node.id];
+    } else {
+      var parent = parentOfNode(node.id);
+      var kids = parent && parent.children ? parent.children : [];
+      selectedIds = kids.length ? kids.map(function (child) { return child.id; }) : [node.id];
+    }
+    selectedId = selectedIds[selectedIds.length - 1];
+    render();
+  }
+
+  function render() {
+    renderPageList();
+    renderCanvas();
+    renderLayers();
+    renderProperties();
+    renderFormTitle();
+    renderStatus();
+    syncArmed();
+    syncDocName();
+    updateFrameActions();
+    markSelection();
+    syncLaterButtons();
+    var row = layerTree.querySelector('.layer-item[data-id="' + selectedId + '"]');
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+    if (altHeld) renderMeasures();
+  }
+
+  pageList.addEventListener("click", function (event) {
+    var rename = event.target.closest("[data-rename]");
+    if (rename) {
+      startRename(rename.getAttribute("data-rename"));
+      return;
+    }
+    var remove = event.target.closest("[data-delete]");
+    if (remove) {
+      deletePage(remove.getAttribute("data-delete"));
+      return;
+    }
+    var button = event.target.closest("[data-page]");
+    if (!button) return;
+    showPage(button.getAttribute("data-page"));
+  });
+
+  pageList.addEventListener("dblclick", function (event) {
+    var button = event.target.closest("[data-page]");
+    if (!button) return;
+    startRename(button.getAttribute("data-page"));
+  });
+
+  document.getElementById("add-page").addEventListener("click", addPage);
+
+  var placeDrag = null;
+
+  function cancelPlaceDrag() {
+    if (!placeDrag) return;
+    if (placeDrag.marquee.parentNode) placeDrag.marquee.parentNode.removeChild(placeDrag.marquee);
+    placeDrag = null;
+  }
+
+  viewport.addEventListener("pointerdown", function (event) {
+    if (!armedType || canvasTool === "hand" || laterTool || previewOn || event.button !== 0) return;
+    if (event.target.closest(".control") || event.target.closest(".resize-handle")) return;
+    var body = event.target.closest(".form-sheet-body");
+    if (!body || !viewport.contains(body)) return;
+    var sheet = body.closest(".form-sheet");
+    var frame = findNode(sheet.getAttribute("data-id"));
+    if (!frame) return;
+    var start = bodyPoint(event, body);
+    var marquee = document.createElement("div");
+    marquee.className = "place-marquee";
+    marquee.hidden = true;
+    body.appendChild(marquee);
+    placeDrag = {
+      id: event.pointerId,
+      body: body,
+      frame: frame,
+      type: armedType,
+      startX: start.x,
+      startY: start.y,
+      marquee: marquee,
+      moved: false
+    };
+    try {
+      body.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* synthetic pointers in tests have nothing to capture */
+    }
+    event.preventDefault();
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    if (!placeDrag || event.pointerId !== placeDrag.id) return;
+    var point = bodyPoint(event, placeDrag.body);
+    var box = placeBox(placeDrag, point.x, point.y);
+    placeDrag.moved = box.width > 4 || box.height > 4;
+    placeDrag.marquee.hidden = !placeDrag.moved;
+    if (!placeDrag.moved) return;
+    placeDrag.marquee.style.left = box.x + "px";
+    placeDrag.marquee.style.top = box.y + "px";
+    placeDrag.marquee.style.width = box.width + "px";
+    placeDrag.marquee.style.height = box.height + "px";
+  });
+
+  function finishPlaceDrag(event) {
+    if (!placeDrag || event.pointerId !== placeDrag.id) return;
+    var drag = placeDrag;
+    var point = bodyPoint(event, drag.body);
+    var box = placeBox(drag, point.x, point.y);
+    cancelPlaceDrag();
+    ignoreClickUntil = Date.now() + 400;
+    if (!drag.type) return;
+    var placed = false;
+    if (drag.moved) {
+      var width = Math.max(16, box.width);
+      var height = Math.max(16, box.height);
+      placed = addElement(drag.type, drag.frame, box.x, box.y, width, height);
+    } else {
+      placed = addElement(drag.type, drag.frame, Math.max(0, drag.startX), Math.max(0, drag.startY));
+    }
+    if (placed) selectCanvasTool("cursor");
+  }
+
+  window.addEventListener("pointerup", finishPlaceDrag);
+  window.addEventListener("pointercancel", function (event) {
+    if (!placeDrag || event.pointerId !== placeDrag.id) return;
+    cancelPlaceDrag();
+  });
+
+  var moveDrag = null;
+
+  function syncCoordFields(node) {
+    var xInput = document.getElementById("prop-x");
+    var yInput = document.getElementById("prop-y");
+    var wInput = document.getElementById("prop-w");
+    var hInput = document.getElementById("prop-h");
+    var size = nodeSize(node);
+    if (xInput && document.activeElement !== xInput) xInput.value = String(node.x);
+    if (yInput && document.activeElement !== yInput) yInput.value = String(node.y);
+    if (wInput && document.activeElement !== wInput) wInput.value = String(size.w);
+    if (hInput && document.activeElement !== hInput) hInput.value = String(size.h);
+  }
+
+  viewport.addEventListener("pointerdown", function (event) {
+    if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
+    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler")) return;
+    var hit = event.target.closest(".control");
+    if (!hit) {
+      var caption = event.target.closest(".form-caption");
+      if (caption) hit = caption.closest(".form-sheet");
+    }
+    if (!hit || !viewport.contains(hit)) return;
+    var hitId = hit.getAttribute("data-id");
+    if (selectedIds.indexOf(hitId) < 0) return;
+    var items = selectionList()
+      .map(function (node) {
+        return {
+          node: node,
+          el: stage.querySelector('[data-id="' + node.id + '"]'),
+          x: node.x || 0,
+          y: node.y || 0
+        };
+      })
+      .filter(function (item) {
+        return item.el;
+      });
+    if (!items.length) return;
+    moveDrag = {
+      id: event.pointerId,
+      items: items,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      remembered: false,
+      altCopy: event.altKey
+    };
+    try {
+      hit.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* synthetic pointers in tests have nothing to capture */
+    }
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    if (!moveDrag || event.pointerId !== moveDrag.id) return;
+    var dx = (event.clientX - moveDrag.startX) / zoom;
+    var dy = (event.clientY - moveDrag.startY) / zoom;
+    if (!moveDrag.moved && Math.abs(dx) + Math.abs(dy) <= 3) return;
+    if (moveDrag.altCopy && !moveDrag.copied) {
+      remember();
+      var copies = [];
+      moveDrag.items.forEach(function (item) {
+        var copy = cloneNode(item.node);
+        copy.x = item.x;
+        copy.y = item.y;
+        insertAfter(item.node, copy);
+        copies.push(copy);
+      });
+      selectedIds = copies.map(function (copy) {
+        return copy.id;
+      });
+      selectedId = selectedIds[selectedIds.length - 1] || null;
+      render();
+      moveDrag.items = copies.map(function (copy) {
+        return {
+          node: copy,
+          el: stage.querySelector('[data-id="' + copy.id + '"]'),
+          x: copy.x || 0,
+          y: copy.y || 0
+        };
+      });
+      moveDrag.copied = true;
+      moveDrag.remembered = true;
+    }
+    if (!moveDrag.remembered) {
+      remember();
+      moveDrag.remembered = true;
+    }
+    moveDrag.moved = true;
+    document.getElementById("canvas").classList.add("is-moving");
+    moveDrag.items.forEach(function (item) {
+      var x = Math.round(item.x + dx);
+      var y = Math.round(item.y + dy);
+      if (item.node.type === "frame") {
+        x = clampCanvas(x);
+        y = clampCanvas(y);
+      } else {
+        if (x < 0) x = 0;
+        if (y < 0) y = 0;
+      }
+      item.node.x = x;
+      item.node.y = y;
+      if (!item.el) return;
+      if (item.node.type === "frame") applyFrameBox(item.node, item.el);
+      else {
+        item.el.style.left = x + "px";
+        item.el.style.top = y + "px";
+      }
+    });
+    if (moveDrag.items.some(function (item) { return item.node.type === "frame"; })) {
+      fitStage();
+      applyZoom();
+    }
+    if (selectedIds.length === 1 && moveDrag.items[0]) syncCoordFields(moveDrag.items[0].node);
+    if (altHeld) renderMeasures();
+  });
+
+  function endMoveDrag(event) {
+    if (!moveDrag || event.pointerId !== moveDrag.id) return;
+    var moved = moveDrag.moved;
+    moveDrag = null;
+    document.getElementById("canvas").classList.remove("is-moving");
+    if (!moved) return;
+    ignoreClickUntil = Date.now() + 400;
+    renderProperties();
+    if (altHeld) renderMeasures();
+  }
+
+  window.addEventListener("pointerup", endMoveDrag);
+  window.addEventListener("pointercancel", endMoveDrag);
+
+  var selectDrag = null;
+  var marqueeEl = document.getElementById("select-marquee");
+
+  function canvasPoint(clientX, clientY) {
+    var host = document.getElementById("canvas").getBoundingClientRect();
+    return { x: clientX - host.left, y: clientY - host.top };
+  }
+
+  viewport.addEventListener("pointerdown", function (event) {
+    if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
+    if (event.target.closest(".control") || event.target.closest(".resize-handle") || event.target.closest(".form-caption") || event.target.closest(".ruler") || event.target.closest(".comment-pin")) return;
+    var body = event.target.closest(".form-sheet-body");
+    var onCanvas = event.target === viewport || event.target === stage || event.target === scaler || event.target.classList.contains("canvas-empty");
+    if (!body && !onCanvas) return;
+    selectDrag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      additive: event.shiftKey,
+      frameId: body ? body.closest(".form-sheet").getAttribute("data-id") : null
+    };
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    if (!selectDrag || event.pointerId !== selectDrag.id || !marqueeEl) return;
+    if (!selectDrag.moved && Math.abs(event.clientX - selectDrag.x) + Math.abs(event.clientY - selectDrag.y) <= 4) return;
+    selectDrag.moved = true;
+    var start = canvasPoint(selectDrag.x, selectDrag.y);
+    var current = canvasPoint(event.clientX, event.clientY);
+    marqueeEl.hidden = false;
+    marqueeEl.style.left = Math.min(start.x, current.x) + "px";
+    marqueeEl.style.top = Math.min(start.y, current.y) + "px";
+    marqueeEl.style.width = Math.abs(start.x - current.x) + "px";
+    marqueeEl.style.height = Math.abs(start.y - current.y) + "px";
+  });
+
+  function finishSelectDrag(event) {
+    if (!selectDrag || event.pointerId !== selectDrag.id) return;
+    var drag = selectDrag;
+    selectDrag = null;
+    if (marqueeEl) marqueeEl.hidden = true;
+    if (!drag.moved) return;
+    ignoreClickUntil = Date.now() + 400;
+    var left = Math.min(drag.x, event.clientX);
+    var right = Math.max(drag.x, event.clientX);
+    var top = Math.min(drag.y, event.clientY);
+    var bottom = Math.max(drag.y, event.clientY);
+    var hits = [];
+    var scope = drag.frameId ? stage.querySelector('.form-sheet[data-id="' + drag.frameId + '"]') : stage;
+    if (scope) {
+      scope.querySelectorAll(drag.frameId ? ".control" : ".form-sheet").forEach(function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top) hits.push(el.getAttribute("data-id"));
+      });
+    }
+    if (drag.additive) {
+      hits.forEach(function (id) {
+        if (id && selectedIds.indexOf(id) < 0) selectedIds.push(id);
+      });
+      selectedId = selectedIds.length ? selectedIds[selectedIds.length - 1] : null;
+    } else if (hits.length) {
+      selectedIds = hits;
+      selectedId = hits[hits.length - 1];
+    } else focusSelection(null);
+    render();
+  }
+
+  window.addEventListener("pointerup", finishSelectDrag);
+  window.addEventListener("pointercancel", function (event) {
+    if (!selectDrag || event.pointerId !== selectDrag.id) return;
+    selectDrag = null;
+    if (marqueeEl) marqueeEl.hidden = true;
+  });
+
+  var editorMenu = document.getElementById("editor-menu");
+
+  function closeEditorMenu() {
+    if (!editorMenu) return;
+    editorMenu.hidden = true;
+    editorMenu.innerHTML = "";
+  }
+
+  function openEditorMenu(x, y) {
+    if (!editorMenu) return;
+    var items = [
+      ["Дублировать", "Ctrl+D", duplicateSelection],
+      ["Копировать", "Ctrl+C", function () { copySelection(false); }],
+      ["Вырезать", "Ctrl+X", function () { copySelection(true); }],
+      ["Вставить", "Ctrl+V", function () { pasteSelection("new"); }],
+      ["Вставить сюда", "", function () { pasteSelection("here"); }],
+      ["Вставить поверх", "Ctrl+Shift+V", function () { pasteSelection("over"); }],
+      ["Заменить из буфера", "Ctrl+Shift+R", replaceFromClipboard],
+      ["Удалить", "Delete", deleteSelectedObject]
+    ];
+    editorMenu.innerHTML = items
+      .map(function (item, index) {
+        return '<button type="button" data-menu="' + index + '"><span>' + item[0] + "</span>" + (item[1] ? "<kbd>" + item[1] + "</kbd>" : "") + "</button>";
+      })
+      .join("");
+    editorMenu.hidden = false;
+    editorMenu.style.left = x + "px";
+    editorMenu.style.top = y + "px";
+    var rect = editorMenu.getBoundingClientRect();
+    if (rect.right > window.innerWidth - 8) editorMenu.style.left = Math.max(8, window.innerWidth - rect.width - 8) + "px";
+    if (rect.bottom > window.innerHeight - 8) editorMenu.style.top = Math.max(8, window.innerHeight - rect.height - 8) + "px";
+    editorMenu.querySelectorAll("button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var action = items[Number(button.getAttribute("data-menu"))][2];
+        closeEditorMenu();
+        action();
+      });
+    });
+  }
+
+  viewport.addEventListener("contextmenu", function (event) {
+    event.preventDefault();
+    var body = event.target.closest(".form-sheet-body");
+    if (body) {
+      var point = bodyPoint(event, body);
+      menuPoint = { frameId: body.closest(".form-sheet").getAttribute("data-id"), x: point.x, y: point.y };
+    } else menuPoint = null;
+    var hit = event.target.closest(".control") || event.target.closest(".form-sheet");
+    if (hit && selectedIds.indexOf(hit.getAttribute("data-id")) < 0) select(hit.getAttribute("data-id"));
+    openEditorMenu(event.clientX, event.clientY);
+  });
+
+  viewport.addEventListener("pointerdown", function (event) {
+    if (canvasTool !== "hand" || event.button !== 0) return;
+    handDrag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      panX: panX,
+      panY: panY,
+      moved: false
+    };
+    document.getElementById("canvas").classList.add("is-panning");
+    event.preventDefault();
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    if (!handDrag || event.pointerId !== handDrag.id) return;
+    var dx = event.clientX - handDrag.x;
+    var dy = event.clientY - handDrag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) handDrag.moved = true;
+    panX = handDrag.panX + dx;
+    panY = handDrag.panY + dy;
+    applyZoom();
+  });
+
+  function endHandDrag(event) {
+    if (!handDrag || event.pointerId !== handDrag.id) return;
+    if (handDrag.moved) ignoreClickUntil = Date.now() + 400;
+    handDrag = null;
+    document.getElementById("canvas").classList.remove("is-panning");
+  }
+
+  window.addEventListener("pointerup", endHandDrag);
+  window.addEventListener("pointercancel", endHandDrag);
+
+  document.addEventListener("mousedown", function (event) {
+    if (editorMenu && !editorMenu.hidden && !editorMenu.contains(event.target)) closeEditorMenu();
+    if (!openDockGroup) return;
+    if (dockMenu.contains(event.target) || event.target.closest(".dock-chevron") || event.target.closest(".dock-icon")) return;
+    closeDockMenu();
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    measurePointer = { x: event.clientX, y: event.clientY };
+    if (altHeld) renderMeasures();
+  });
+
+  document.addEventListener("keyup", function (event) {
+    if (event.code === "Space") {
+      if (spaceHold) releaseSpaceHand();
+      return;
+    }
+    if (event.code !== "AltLeft") return;
+    altHeld = false;
+    clearMeasures();
+  });
+
+  window.addEventListener("blur", function () {
+    altHeld = false;
+    clearMeasures();
+    releaseSpaceHand();
+  });
+
+  function commandKey(event) {
+    return event.ctrlKey || event.metaKey;
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.code === "Space") {
+      if (isTyping(event)) return;
+      event.preventDefault();
+      if (event.repeat || spaceHold) return;
+      if (canvasTool !== "cursor" || armedType || laterTool || previewOn) return;
+      spaceHold = "cursor";
+      canvasTool = "hand";
+      syncArmed();
+      renderPalette();
+      renderStatus();
+      return;
+    }
+    if (event.code === "AltLeft") {
+      altHeld = true;
+      if (!isTyping(event)) event.preventDefault();
+      renderMeasures();
+      return;
+    }
+    if (event.key === "Escape") {
+      if (isTyping(event)) {
+        event.target.blur();
+        return;
+      }
+      if (placeDrag) {
+        cancelPlaceDrag();
+        return;
+      }
+      if (editorMenu && !editorMenu.hidden) {
+        closeEditorMenu();
+        return;
+      }
+      if (openDockGroup) {
+        closeDockMenu();
+        return;
+      }
+      if (previewOn) {
+        exitPreview();
+        return;
+      }
+      if (laterTool) {
+        laterTool = null;
+        linkFromId = null;
+        syncLaterButtons();
+        renderStatus();
+        return;
+      }
+      if (armedType) {
+        disarmTool();
+        return;
+      }
+      if (canvasTool === "cursor" && selectedId) select(null);
+      return;
+    }
+    if (isTyping(event)) return;
+    if (commandKey(event) && event.code === "KeyZ" && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      undo();
+      return;
+    }
+    if (commandKey(event) && !event.altKey && ((event.code === "KeyZ" && event.shiftKey) || event.code === "KeyY")) {
+      event.preventDefault();
+      redo();
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyD" && !event.shiftKey) {
+      event.preventDefault();
+      duplicateSelection();
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyC" && !event.shiftKey) {
+      event.preventDefault();
+      copySelection(false);
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyX" && !event.shiftKey) {
+      event.preventDefault();
+      copySelection(true);
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyV" && event.shiftKey) {
+      event.preventDefault();
+      pasteSelection("over");
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyV") {
+      event.preventDefault();
+      pasteSelection("new");
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyR" && event.shiftKey) {
+      event.preventDefault();
+      replaceFromClipboard();
+      return;
+    }
+    if (commandKey(event) && event.altKey && event.shiftKey && event.code === "KeyA") {
+      event.preventDefault();
+      suggestGroups();
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && event.shiftKey && event.code === "KeyR") {
+      event.preventDefault();
+      toggleRulers();
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && event.shiftKey && event.code === "KeyG") {
+      event.preventDefault();
+      toggleLayout();
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyA" && !event.shiftKey) {
+      event.preventDefault();
+      selectAll();
+      return;
+    }
+    if (event.key === "Tab") {
+      event.preventDefault();
+      selectRelative(event.shiftKey ? -1 : 1);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      selectRelative(event.shiftKey ? "parent" : "child");
+      return;
+    }
+    if (event.key !== "Delete" && event.key !== "Backspace") return;
+    event.preventDefault();
+    deleteSelectedObject();
+  });
+
+  var formTitleCommit = false;
+  document.getElementById("form-title").addEventListener("click", beginFormTitle);
+  document.getElementById("form-title-input").addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    formTitleCommit = true;
+    if (event.key === "Enter") commitFormTitle();
+    else cancelFormTitle();
+  });
+  document.getElementById("form-title-input").addEventListener("blur", function () {
+    if (formTitleCommit) {
+      formTitleCommit = false;
+      return;
+    }
+    if (!document.getElementById("form-title-input").hidden) cancelFormTitle();
+  });
+  document.getElementById("undo").addEventListener("click", undo);
+  document.getElementById("redo").addEventListener("click", redo);
+  updateHistoryButtons();
+
+  var FILE_KEY = "fesco-prototype-file";
+  var VERSION_KEY = "fesco-prototype-versions";
+  var COPY_KEY = "fesco-prototype-copy";
+  var menuKind = null;
+  var SKIP_SUGGEST = { page: true, pages: true, table: true, columnGroup: true, search: true, searchControl: true, viewStatus: true, context: true };
+  var LINKABLE = { button: true, commandButton: true, hyperlink: true, commandHyperlink: true };
+
+  function dropSections(list) {
+    (list || []).forEach(function (page) {
+      if (page) page.sections = [];
+    });
+  }
+
+  function pageExtras(page) {
+    page.sections = [];
+    if (!page.comments) page.comments = [];
+    return page;
+  }
+
+  function paintColor(value) {
+    if (!value) return "";
+    var named = { "синий": "#1f4b99", "красный": "#c44747", "зелёный": "#2e7d32", "зеленый": "#2e7d32", "серый": "#5c6573", "чёрный": "#1a1d23", "черный": "#1a1d23" };
+    var key = String(value).toLowerCase();
+    if (named[key]) return named[key];
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) return value;
+    return "";
+  }
+
+  function clientHides(node) {
+    if (!node || !node.clientOnly || node.clientOnly === "both") return false;
+    var frame = frameContaining(node.id);
+    var mode = frame && frame.client === "mobile" ? "mobile" : "desktop";
+    return node.clientOnly !== mode;
+  }
+
+  function worldPoint(clientX, clientY) {
+    var rect = stage.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) / zoom + CANVAS_MIN,
+      y: (clientY - rect.top) / zoom + CANVAS_MIN
+    };
+  }
+
+  function frameUnderWorld(world) {
+    var frames = currentPage().frames;
+    for (var i = frames.length - 1; i >= 0; i -= 1) {
+      var frame = frames[i];
+      if (world.x >= frame.x && world.x <= frame.x + frame.width && world.y >= frame.y && world.y <= frame.y + frame.height) return frame;
+    }
+    return null;
+  }
+
+  function guideHtml(frame) {
+    return (frame.guides || []).map(function (guide) {
+      var style = guide.axis === "x" ? "left:" + guide.at + "px" : "top:" + guide.at + "px";
+      return '<span class="user-guide is-' + guide.axis + '" style="' + style + '"></span>';
+    }).join("");
+  }
+
+  function layoutHtml(frame) {
+    if (!showLayout) return "";
+    var layout = frame.layout || { kind: "columns", count: 3 };
+    var count = Math.max(2, Math.min(12, layout.count || 3));
+    var marks = "";
+    var index;
+    if (layout.kind === "rows" || layout.kind === "grid") {
+      for (index = 1; index < count; index += 1) marks += '<span class="layout-guide is-row" style="top:' + (index * 100 / count) + '%"></span>';
+    }
+    if (layout.kind !== "rows") {
+      for (index = 1; index < count; index += 1) marks += '<span class="layout-guide is-col" style="left:' + (index * 100 / count) + '%"></span>';
+    }
+    return '<div class="layout-guides" aria-hidden="true">' + marks + "</div>";
+  }
+
+  function drawRulers() {
+    var rulerX = document.getElementById("ruler-x");
+    var rulerY = document.getElementById("ruler-y");
+    var corner = document.getElementById("ruler-corner");
+    if (!rulerX || !rulerY) return;
+    rulerX.hidden = !showRulers;
+    rulerY.hidden = !showRulers;
+    if (corner) corner.hidden = !showRulers;
+    if (!showRulers) return;
+    var view = viewport.getBoundingClientRect();
+    var host = stage.getBoundingClientRect();
+    var step = zoom >= 1.5 ? 50 : zoom < 0.6 ? 200 : 100;
+    function tickX(value) {
+      return (value - CANVAS_MIN) * zoom + host.left - view.left;
+    }
+    function tickY(value) {
+      return (value - CANVAS_MIN) * zoom + host.top - view.top;
+    }
+    var startX = Math.floor(((20 + view.left - host.left) / zoom + CANVAS_MIN) / step) * step;
+    var endX = (view.width + view.left - host.left) / zoom + CANVAS_MIN;
+    var xHtml = "";
+    for (var x = startX; x < endX + step; x += step) xHtml += '<span class="ruler-tick" style="left:' + tickX(x) + 'px">' + x + "</span>";
+    rulerX.innerHTML = xHtml;
+    var startY = Math.floor(((20 + view.top - host.top) / zoom + CANVAS_MIN) / step) * step;
+    var endY = (view.height + view.top - host.top) / zoom + CANVAS_MIN;
+    var yHtml = "";
+    for (var y = startY; y < endY + step; y += step) yHtml += '<span class="ruler-tick" style="top:' + tickY(y) + 'px">' + y + "</span>";
+    rulerY.innerHTML = yHtml;
+  }
+
+  function moveGuidePreview(event, axis) {
+    var el = document.getElementById("guide-preview");
+    if (!el) return;
+    var view = viewport.getBoundingClientRect();
+    el.hidden = false;
+    el.className = "guide-preview is-" + axis;
+    if (axis === "x") {
+      el.style.left = event.clientX - view.left + "px";
+      el.style.top = "20px";
+      el.style.width = "1px";
+      el.style.height = Math.max(0, view.height - 20) + "px";
+    } else {
+      el.style.top = event.clientY - view.top + "px";
+      el.style.left = "20px";
+      el.style.height = "1px";
+      el.style.width = Math.max(0, view.width - 20) + "px";
+    }
+  }
+
+  function bindRuler(id, axis) {
+    var ruler = document.getElementById(id);
+    if (!ruler) return;
+    ruler.addEventListener("pointerdown", function (event) {
+      if (!showRulers || event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      guideDrag = { pointerId: event.pointerId, axis: axis };
+      moveGuidePreview(event, axis);
+    });
+  }
+
+  bindRuler("ruler-x", "y");
+  bindRuler("ruler-y", "x");
+
+  window.addEventListener("pointermove", function (event) {
+    if (!guideDrag || event.pointerId !== guideDrag.pointerId) return;
+    moveGuidePreview(event, guideDrag.axis);
+  });
+
+  window.addEventListener("pointerup", function (event) {
+    if (!guideDrag || event.pointerId !== guideDrag.pointerId) return;
+    var axis = guideDrag.axis;
+    guideDrag = null;
+    var preview = document.getElementById("guide-preview");
+    if (preview) preview.hidden = true;
+    ignoreClickUntil = Date.now() + 300;
+    var world = worldPoint(event.clientX, event.clientY);
+    var frame = frameUnderWorld(world);
+    if (!frame) {
+      statusNote = "Направляющая ставится на форму";
+      renderStatus();
+      return;
+    }
+    remember();
+    if (!frame.guides) frame.guides = [];
+    frame.guides.push({
+      id: "guide-" + nextSerial,
+      axis: axis,
+      at: Math.round(axis === "x" ? world.x - frame.x : world.y - frame.y)
+    });
+    nextSerial += 1;
+    render();
+  });
+
+  function toggleRulers() {
+    showRulers = !showRulers;
+    drawRulers();
+    syncLaterButtons();
+  }
+
+  function toggleLayout() {
+    showLayout = !showLayout;
+    renderCanvas();
+    syncLaterButtons();
+  }
+
+  function walkAll(visitor) {
+    pages.forEach(function (page) {
+      (page.frames || []).forEach(function (frame) {
+        visitor(frame);
+        function walk(nodes) {
+          (nodes || []).forEach(function (node) {
+            visitor(node);
+            if (node.children) walk(node.children);
+          });
+        }
+        walk(frame.children);
+      });
+    });
+  }
+
+  function suggestGroups() {
+    var frame = frameContaining(selectedId) || currentPage().frames[0];
+    if (!frame) return;
+    var kids = frame.children.filter(function (child) {
+      return !SKIP_SUGGEST[child.type] && !SKIP_SUGGEST[child.canvas] && !CONTAINERS[child.type];
+    });
+    if (kids.length < 2) {
+      statusNote = "Мало свободных полей, чтобы собрать группу";
+      renderStatus();
+      return;
+    }
+    var sorted = kids.slice().sort(function (a, b) { return (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0); });
+    var rows = [];
+    sorted.forEach(function (child) {
+      var row = rows[rows.length - 1];
+      if (!row || Math.abs((child.y || 0) - (row[0].y || 0)) > 36) rows.push([child]);
+      else row.push(child);
+    });
+    var clusters = rows.filter(function (row) { return row.length >= 2; });
+    if (!clusters.length) clusters = [sorted];
+    remember();
+    clusters.forEach(function (cluster) {
+      var minX = Infinity;
+      var minY = Infinity;
+      var maxX = 0;
+      var maxY = 0;
+      cluster.forEach(function (child) {
+        minX = Math.min(minX, child.x || 0);
+        minY = Math.min(minY, child.y || 0);
+        maxX = Math.max(maxX, (child.x || 0) + (child.width || 260));
+        maxY = Math.max(maxY, (child.y || 0) + (child.height || 36));
+      });
+      nameCount.group = (nameCount.group || 0) + 1;
+      var group = {
+        id: "el-" + nextSerial,
+        type: "group",
+        canvas: "group",
+        name: "ГруппаФормы" + nameCount.group,
+        title: "Группа " + nameCount.group,
+        view: "ОбычнаяГруппа",
+        x: minX,
+        y: minY,
+        width: Math.max(80, maxX - minX),
+        height: Math.max(40, maxY - minY),
+        children: [],
+        suggested: true
+      };
+      nextSerial += 1;
+      cluster.forEach(function (child) {
+        var index = frame.children.indexOf(child);
+        if (index >= 0) frame.children.splice(index, 1);
+        child.x = (child.x || 0) - minX;
+        child.y = (child.y || 0) - minY;
+        group.children.push(child);
+      });
+      frame.children.push(group);
+    });
+    statusNote = "Собраны группы. Проверьте направление, отмена вернёт поля";
+    render();
+  }
+
+  function enterPreview() {
+    if (previewOn) {
+      exitPreview();
+      return;
+    }
+    previewReturnId = selectedId;
+    previewOn = true;
+    laterTool = null;
+    linkFromId = null;
+    menuKind = null;
+    renderFileMenu();
+    render();
+  }
+
+  function exitPreview() {
+    previewOn = false;
+    var back = previewReturnId;
+    previewReturnId = null;
+    if (back && findNode(back)) focusSelection(back);
+    render();
+  }
+
+  function setLaterTool(name) {
+    if (previewOn) exitPreview();
+    if (laterTool === name) {
+      laterTool = null;
+      linkFromId = null;
+    } else {
+      spaceHold = null;
+      armedType = null;
+      canvasTool = "cursor";
+      activeDockGroup = null;
+      laterTool = name;
+      linkFromId = null;
+    }
+    syncArmed();
+    renderPalette();
+    syncLaterButtons();
+    renderStatus();
+  }
+
+  function placeComment(event) {
+    var world = worldPoint(event.clientX, event.clientY);
+    var hit = event.target.closest("[data-id]");
+    var node = hit ? findNode(hit.getAttribute("data-id")) : null;
+    var frame = node ? frameContaining(node.id) : frameUnderWorld(world);
+    if (!frame) {
+      statusNote = "Замечание ставится на форму";
+      renderStatus();
+      return;
+    }
+    remember();
+    var page = pageExtras(currentPage());
+    var comment = {
+      id: "cmt-" + nextSerial,
+      x: Math.round(world.x),
+      y: Math.round(world.y),
+      frameId: frame.id,
+      nodeId: node && node.type !== "frame" ? node.id : null,
+      text: "Замечание",
+      replies: [],
+      resolved: false
+    };
+    nextSerial += 1;
+    page.comments.push(comment);
+    activeCommentId = comment.id;
+    laterTool = null;
+    render();
+  }
+
+  function placeLink(event) {
+    var hit = event.target.closest("[data-id]");
+    var node = hit ? findNode(hit.getAttribute("data-id")) : null;
+    if (!linkFromId) {
+      if (node && LINKABLE[node.type]) {
+        linkFromId = node.id;
+        renderStatus();
+      } else {
+        statusNote = "Связь начинается с кнопки или гиперссылки";
+        renderStatus();
+      }
+      return;
+    }
+    if (!node || (node.type !== "frame" && node.type !== "page")) {
+      statusNote = "Связь ведёт на форму или страницу этой формы";
+      renderStatus();
+      return;
+    }
+    var source = findNode(linkFromId);
+    if (!source) {
+      linkFromId = null;
+      return;
+    }
+    remember();
+    source.link = { targetId: node.id, targetKind: node.type };
+    linkFromId = null;
+    laterTool = null;
+    focusSelection(source.id);
+    statusNote = "Переход сохранён. В просмотре клик по кнопке откроет цель";
+    render();
+  }
+
+  function followLink(node) {
+    if (!node || !node.link) return false;
+    var target = findNode(node.link.targetId);
+    if (!target) return false;
+    select(target.id);
+    return true;
+  }
+
+  function renderPins(page) {
+    return (page.comments || []).map(function (comment, index) {
+      if (comment.resolved) return "";
+      var on = comment.id === activeCommentId ? " is-on" : "";
+      return '<button type="button" class="comment-pin' + on + '" data-comment="' + comment.id + '" style="left:' +
+        canvasOffset(comment.x) + "px;top:" + canvasOffset(comment.y) + 'px">' + (index + 1) + "</button>";
+    }).join("");
+  }
+
+  function scheduleSave() {
+    if (historyMute) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(writeFile, 200);
+  }
+
+  function writeFile() {
+    try {
+      localStorage.setItem(FILE_KEY, JSON.stringify(captureState()));
+    } catch (error) {
+      /* private mode can refuse storage */
+    }
+  }
+
+  function readVersions() {
+    try {
+      var list = JSON.parse(localStorage.getItem(VERSION_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function saveVersion() {
+    var input = document.getElementById("version-title");
+    var title = input && input.value.trim() ? input.value.trim() : "Снимок " + (readVersions().length + 1);
+    var list = readVersions();
+    list.unshift({ id: "ver-" + Date.now(), title: title, at: Date.now(), state: captureState() });
+    try {
+      localStorage.setItem(VERSION_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (error) {
+      statusNote = "Снимок не записался";
+      renderStatus();
+      return;
+    }
+    statusNote = "Снимок «" + title + "» сохранён";
+    renderFileMenu();
+    renderStatus();
+  }
+
+  function restoreVersion(id) {
+    var item = null;
+    readVersions().forEach(function (version) {
+      if (version.id === id) item = version;
+    });
+    if (!item || !item.state) return;
+    remember();
+    restoreState(item.state);
+    statusNote = "Возвращён снимок «" + item.title + "»";
+    renderStatus();
+  }
+
+  function duplicateFile() {
+    var copy = JSON.stringify(captureState(), null, 2);
+    try {
+      localStorage.setItem(COPY_KEY, copy);
+    } catch (error) {
+      /* the download still gives a separate file */
+    }
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([copy], { type: "application/json" }));
+    link.download = "forma-kopiya.json";
+    link.click();
+    statusNote = "Отдельная копия файла скачана";
+    renderStatus();
+  }
+
+  function loadSavedFile() {
+    var raw = null;
+    try { raw = localStorage.getItem(FILE_KEY); } catch (error) { return; }
+    if (!raw) return;
+    var state = null;
+    try { state = JSON.parse(raw); } catch (error) { return; }
+    if (!state || !state.pages || !state.pages.length) return;
+    pages = state.pages;
+    currentPageId = state.currentPageId || pages[0].id;
+    nextSerial = state.nextSerial || nextSerial;
+    nameCount = state.nameCount || nameCount;
+    frameCount = state.frameCount || frameCount;
+    pageCount = state.pageCount || pageCount;
+    fragments = state.fragments || [];
+    selectedId = state.selectedId || null;
+    selectedIds = state.selectedIds && state.selectedIds.length ? state.selectedIds.slice() : [];
+    if (!findNode(selectedId)) {
+      var first = pages[0] && pages[0].frames && pages[0].frames[0];
+      selectedId = first ? first.id : null;
+      selectedIds = selectedId ? [selectedId] : [];
+    }
+    dropSections(pages);
+    scheduleSave();
+  }
+
+  function parentLabel(node) {
+    if (!node) return "";
+    if (node.type === "frame") {
+      var owner = pageOfFrame(node.id);
+      return owner ? owner.page.title : "";
+    }
+    var parent = parentOfNode(node.id);
+    return parent ? parent.name || parent.title || "" : "";
+  }
+
+  function exportDump() {
+    var lines = ["Состав формы. Это читаемая выгрузка для конфигурации, не файл Form.xml.", ""];
+    currentPage().frames.forEach(function (frame) {
+      lines.push("Форма\t" + (frame.view || "Управляемая форма") + "\t" + frame.name + "\t" + (frame.title || ""));
+      function walk(nodes, pad) {
+        (nodes || []).forEach(function (node) {
+          if (node.canvas === "context") return;
+          lines.push(pad + (node.view || node.type) + "\t" + (node.name || "") + "\t" + (node.title || "") + "\t" + (node.dataPath || "") + "\t" + parentLabel(node));
+          if (node.children && node.children.length) walk(node.children, pad + "  ");
+        });
+      }
+      walk(frame.children, "  ");
+    });
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
+    link.download = "sostav-formy.txt";
+    link.click();
+    statusNote = "Выгрузка состава скачана, без Form.xml";
+    renderStatus();
+  }
+
+  function syncFragmentField(master, field) {
+    if (!master || master.fragmentRole !== "master" || !master.fragmentId) return;
+    walkAll(function (node) {
+      if (node === master || node.fragmentId !== master.fragmentId || node.fragmentRole !== "instance") return;
+      if (field === "title" && !node.overrideTitle) {
+        node.title = master.title;
+        paintTitles(node);
+      }
+      if (field === "dataPath" && !node.overrideData) node.dataPath = master.dataPath;
+      if (field === "visible" && !node.overrideVisible) node.visible = master.visible;
+    });
+  }
+
+  function saveFragment() {
+    var nodes = selectionList().filter(function (node) { return node.type !== "frame"; });
+    if (!nodes.length) {
+      statusNote = "Выделите элементы заготовки";
+      renderStatus();
+      return;
+    }
+    remember();
+    var id = "frag-" + nextSerial;
+    nextSerial += 1;
+    nodes.forEach(function (node) {
+      node.fragmentId = id;
+      node.fragmentRole = "master";
+      node.overrideTitle = false;
+      node.overrideData = false;
+      node.overrideVisible = false;
+    });
+    fragments.push({ id: id, title: nodes[0].title || "Заготовка", masterIds: nodes.map(function (node) { return node.id; }) });
+    menuKind = "fragments";
+    statusNote = "Заготовка сохранена. Экземпляры обновляются, пока их не отвязали";
+    render();
+    renderFileMenu();
+  }
+
+  function placeFragment(id) {
+    var frag = null;
+    fragments.forEach(function (item) { if (item.id === id) frag = item; });
+    var frame = frameContaining(selectedId) || currentPage().frames[0];
+    if (!frag || !frame) return;
+    var masters = (frag.masterIds || []).map(findNode).filter(Boolean);
+    if (!masters.length) {
+      statusNote = "Заготовка пуста";
+      renderStatus();
+      return;
+    }
+    remember();
+    masters.forEach(function (master, index) {
+      var copy = JSON.parse(JSON.stringify(master));
+      copy.id = "el-" + nextSerial;
+      nextSerial += 1;
+      copy.fragmentId = id;
+      copy.fragmentRole = "instance";
+      copy.overrideTitle = false;
+      copy.overrideData = false;
+      copy.overrideVisible = false;
+      copy.x = (master.x || 0) + 28;
+      copy.y = (master.y || 0) + 28 + index * 8;
+      function renew(node) {
+        (node.children || []).forEach(function (child) {
+          child.id = "el-" + nextSerial;
+          nextSerial += 1;
+          child.fragmentRole = null;
+          child.fragmentId = null;
+          renew(child);
+        });
+      }
+      renew(copy);
+      frame.children.push(copy);
+    });
+    statusNote = "Экземпляр поставлен на форму";
+    render();
+  }
+
+  function detachSelection() {
+    var nodes = selectionList().filter(function (node) { return node.fragmentRole === "instance"; });
+    if (!nodes.length) return;
+    remember();
+    nodes.forEach(function (node) {
+      node.fragmentRole = null;
+      node.fragmentId = null;
+    });
+    statusNote = "Экземпляр отвязан и больше не следует за заготовкой";
+    render();
+  }
+
+  function setFrameClient(frame, mode) {
+    if (!frame || frame.type !== "frame") return;
+    if (frame.client === mode) return;
+    if (mode === "mobile") {
+      frame.desktopWidth = frame.width;
+      frame.client = "mobile";
+      frame.width = 280;
+    } else {
+      frame.client = "desktop";
+      if (typeof frame.desktopWidth === "number") frame.width = frame.desktopWidth;
+    }
+  }
+
+  function toggleClient() {
+    var frame = frameContaining(selectedId) || currentPage().frames[0];
+    if (!frame) return;
+    remember();
+    setFrameClient(frame, frame.client === "mobile" ? "desktop" : "mobile");
+    render();
+  }
+
+  function selectSame() {
+    var node = findNode(selectedId);
+    if (!node || node.type === "frame") return;
+    var frame = frameContaining(node.id);
+    if (!frame) return;
+    var ids = [];
+    function walk(list) {
+      list.forEach(function (child) {
+        if (child.type === node.type) ids.push(child.id);
+        if (child.children) walk(child.children);
+      });
+    }
+    walk(frame.children);
+    if (!ids.length) return;
+    selectedIds = ids;
+    selectedId = node.id;
+    statusNote = "Выбраны элементы вида «" + (node.view || node.type) + "»";
+    render();
+  }
+
+  function copyProperties() {
+    var node = findNode(selectedId);
+    if (!node || node.type === "frame") {
+      statusNote = "Свойства копируются с элемента";
+      renderStatus();
+      return;
+    }
+    styleClip = {
+      visible: node.visible !== false,
+      enabled: node.enabled !== false,
+      titlePosition: node.titlePosition || "left",
+      width: typeof node.width === "number" ? node.width : null
+    };
+    statusNote = "Скопированы видимость, доступность, положение заголовка и ширина";
+    renderStatus();
+  }
+
+  function pasteProperties() {
+    if (!styleClip) {
+      statusNote = "Сначала скопируйте свойства";
+      renderStatus();
+      return;
+    }
+    var nodes = selectionList().filter(function (node) { return node.type !== "frame"; });
+    if (!nodes.length) return;
+    remember();
+    nodes.forEach(function (node) {
+      node.visible = styleClip.visible;
+      node.enabled = styleClip.enabled;
+      node.titlePosition = styleClip.titlePosition;
+      if (typeof styleClip.width === "number") node.width = styleClip.width;
+    });
+    statusNote = "Свойства вставлены. Вид, имя, заголовок и путь к данным не менялись";
+    render();
+  }
+
+  function fieldRow(label, inner) {
+    return '<div class="property-row"><dt>' + label + "</dt><dd>" + inner + "</dd></div>";
+  }
+
+  function selectBox(id, value, pairs, mixed) {
+    var html = '<select id="' + id + '" class="title-input">';
+    if (mixed) html += '<option value="" selected>Смешано</option>';
+    pairs.forEach(function (pair) {
+      html += '<option value="' + pair[0] + '"' + (!mixed && String(pair[0]) === String(value) ? " selected" : "") + ">" + escapeHtml(pair[1]) + "</option>";
+    });
+    return html + "</select>";
+  }
+
+  function laterPropertyRows(nodes) {
+    var node = nodes[nodes.length - 1];
+    var html = "";
+    var visible = sameField(nodes, function (item) { return item.visible === false ? "no" : "yes"; });
+    var enabled = sameField(nodes, function (item) { return item.enabled === false ? "no" : "yes"; });
+    var position = sameField(nodes, function (item) { return item.titlePosition || "left"; });
+    html += fieldRow("Видимость", selectBox("prop-visible", visible.value || "yes", [["yes", "Да"], ["no", "Нет"]], visible.mixed));
+    html += fieldRow("Доступность", selectBox("prop-enabled", enabled.value || "yes", [["yes", "Да"], ["no", "Нет"]], enabled.mixed));
+    var elements = nodes.filter(function (item) { return item.type !== "frame"; });
+    if (elements.length === nodes.length) {
+      html += fieldRow("Положение заголовка", selectBox("prop-title-pos", position.value || "left", [["left", "Лево"], ["top", "Верх"], ["none", "Нет"]], position.mixed));
+      var data = sameField(nodes, function (item) { return item.dataPath || ""; });
+      html += fieldRow('<label for="prop-data">Путь к данным</label>', '<input id="prop-data" class="title-input" value="' + escapeHtml(data.mixed ? "" : data.value) + '" placeholder="' + (data.mixed ? "Смешано" : "") + '">');
+      var condition = sameField(nodes, function (item) { return item.condition || ""; });
+      html += fieldRow('<label for="prop-condition">Условие</label>', '<input id="prop-condition" class="title-input" value="' + escapeHtml(condition.mixed ? "" : condition.value) + '" placeholder="текст условия">');
+      var only = sameField(nodes, function (item) { return item.clientOnly || "both"; });
+      html += fieldRow("Клиент элемента", selectBox("prop-client-only", only.value || "both", [["both", "Оба"], ["desktop", "Настольный"], ["mobile", "Мобильный"]], only.mixed));
+    }
+    if (nodes.every(function (item) { return LINKABLE[item.type]; })) {
+      var command = sameField(nodes, function (item) { return item.command || ""; });
+      html += fieldRow('<label for="prop-command">Команда</label>', '<input id="prop-command" class="title-input" value="' + escapeHtml(command.mixed ? "" : command.value) + '" placeholder="имя команды">');
+      if (nodes.length === 1 && node.link) {
+        var target = findNode(node.link.targetId);
+        html += fieldRow("Переход", escapeHtml(target ? (target.title || target.name) : "цель не найдена"));
+      }
+    }
+    if (nodes.every(function (item) { return item.type === "decorationLabel" || item.type === "decorationPicture"; })) {
+      html += fieldRow('<label for="prop-font">Шрифт</label>', '<input id="prop-font" class="title-input" value="' + escapeHtml(node.font || "") + '">');
+      html += fieldRow('<label for="prop-color">Цвет</label>', '<input id="prop-color" class="title-input" value="' + escapeHtml(node.color || "") + '" placeholder="#1f4b99 или синий">');
+    }
+    if (nodes.length === 1 && node.type === "frame") {
+      var layout = node.layout || { kind: "columns", count: 3 };
+      html += fieldRow("Макет", selectBox("prop-layout", layout.kind || "columns", [["columns", "Колонки"], ["rows", "Ряды"], ["grid", "Сетка"]], false));
+      html += fieldRow('<label for="prop-layout-count">Долей</label>', '<input id="prop-layout-count" class="title-input" type="number" min="2" max="12" value="' + (layout.count || 3) + '">');
+      html += fieldRow("Клиент", selectBox("prop-frame-client", node.client === "mobile" ? "mobile" : "desktop", [["desktop", "Настольный"], ["mobile", "Мобильный"]], false));
+    }
+    return html;
+  }
+
+  function commentById(id) {
+    var comments = pageExtras(currentPage()).comments;
+    for (var i = 0; i < comments.length; i += 1) if (comments[i].id === id) return comments[i];
+    return null;
+  }
+
+  function laterPropertyExtra(nodes) {
+    var node = nodes[nodes.length - 1];
+    var html = "";
+    var comments = pageExtras(currentPage()).comments;
+    if (comments.length) {
+      html += '<section class="inspector-block"><h3 class="properties-kind">Замечания</h3>';
+      comments.forEach(function (comment, index) {
+        html += '<button type="button" class="toolbar-button" data-open-comment="' + comment.id + '">' + (index + 1) + ". " + escapeHtml(comment.text || "Замечание") + (comment.resolved ? " · решено" : "") + "</button>";
+      });
+      var current = commentById(activeCommentId);
+      if (current) {
+        html += fieldRow('<label for="comment-text">Текст</label>', '<input id="comment-text" class="title-input" value="' + escapeHtml(current.text || "") + '">');
+        (current.replies || []).forEach(function (reply) {
+          html += '<p class="menu-note">' + escapeHtml(reply) + "</p>";
+        });
+        html += '<input id="comment-reply" class="title-input" placeholder="Ответ">';
+        html += '<button type="button" class="toolbar-button" id="comment-add-reply">Ответить</button>';
+        html += '<button type="button" class="toolbar-button" id="comment-resolve">' + (current.resolved ? "Снова открыть" : "Решено") + "</button>";
+      }
+      html += "</section>";
+    }
+    if (node && node.fragmentRole) {
+      html += '<section class="inspector-block"><p class="menu-note">' +
+        (node.fragmentRole === "master"
+          ? "Заготовка. Заголовок, путь к данным и видимость обновляют экземпляры, пока их не отвязали."
+          : "Экземпляр заготовки. Свой заголовок, путь и видимость можно переопределить.") +
+        "</p>" +
+        (node.fragmentRole === "instance" ? '<button type="button" class="toolbar-button" id="detach-fragment">Отвязать</button>' : "") +
+        "</section>";
+    }
+    return html;
+  }
+
+  function bindSelect(id, apply) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", function () {
+      if (!el.value) return;
+      remember();
+      apply(el.value);
+      render();
+    });
+  }
+
+  function bindText(id, apply) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var noted = false;
+    el.addEventListener("input", function () {
+      if (!noted) {
+        remember();
+        noted = true;
+      }
+      apply(el.value);
+    });
+    el.addEventListener("change", function () { render(); });
+  }
+
+  function bindLaterProperties(nodes) {
+    bindSelect("prop-visible", function (value) {
+      nodes.forEach(function (node) {
+        node.visible = value === "yes";
+        if (node.fragmentRole === "instance") node.overrideVisible = true;
+        if (node.fragmentRole === "master") syncFragmentField(node, "visible");
+      });
+    });
+    bindSelect("prop-enabled", function (value) {
+      nodes.forEach(function (node) { node.enabled = value === "yes"; });
+    });
+    bindSelect("prop-title-pos", function (value) {
+      nodes.forEach(function (node) { if (node.type !== "frame") node.titlePosition = value; });
+    });
+    bindSelect("prop-client-only", function (value) {
+      nodes.forEach(function (node) { if (node.type !== "frame") node.clientOnly = value; });
+    });
+    bindSelect("prop-layout", function (value) {
+      var frame = nodes[nodes.length - 1];
+      if (!frame || frame.type !== "frame") return;
+      if (!frame.layout) frame.layout = { kind: value, count: 3, gap: 16 };
+      frame.layout.kind = value;
+    });
+    bindSelect("prop-frame-client", function (value) {
+      setFrameClient(nodes[nodes.length - 1], value);
+    });
+    bindText("prop-data", function (value) {
+      nodes.forEach(function (node) {
+        if (node.type === "frame") return;
+        node.dataPath = value;
+        if (node.fragmentRole === "instance") node.overrideData = true;
+        if (node.fragmentRole === "master") syncFragmentField(node, "dataPath");
+      });
+    });
+    bindText("prop-condition", function (value) {
+      nodes.forEach(function (node) { if (node.type !== "frame") node.condition = value; });
+    });
+    bindText("prop-command", function (value) {
+      nodes.forEach(function (node) { if (LINKABLE[node.type]) node.command = value; });
+    });
+    bindText("prop-font", function (value) {
+      nodes.forEach(function (node) { node.font = String(value).replace(/['";<>]/g, ""); });
+    });
+    bindText("prop-color", function (value) {
+      nodes.forEach(function (node) { node.color = value; });
+    });
+    var count = document.getElementById("prop-layout-count");
+    if (count) {
+      count.addEventListener("change", function () {
+        var frame = nodes[nodes.length - 1];
+        if (!frame || frame.type !== "frame") return;
+        remember();
+        if (!frame.layout) frame.layout = { kind: "columns", count: 3, gap: 16 };
+        var next = parseInt(count.value, 10);
+        frame.layout.count = next >= 2 && next <= 12 ? next : 3;
+        render();
+      });
+    }
+    var commentText = document.getElementById("comment-text");
+    if (commentText) {
+      var commentNoted = false;
+      commentText.addEventListener("input", function () {
+        var comment = commentById(activeCommentId);
+        if (!comment) return;
+        if (!commentNoted) {
+          remember();
+          commentNoted = true;
+        }
+        comment.text = commentText.value;
+      });
+    }
+    var reply = document.getElementById("comment-add-reply");
+    if (reply) {
+      reply.addEventListener("click", function () {
+        var comment = commentById(activeCommentId);
+        var input = document.getElementById("comment-reply");
+        if (!comment || !input || !input.value.trim()) return;
+        remember();
+        comment.replies.push(input.value.trim());
+        render();
+      });
+    }
+    var resolve = document.getElementById("comment-resolve");
+    if (resolve) {
+      resolve.addEventListener("click", function () {
+        var comment = commentById(activeCommentId);
+        if (!comment) return;
+        remember();
+        comment.resolved = !comment.resolved;
+        render();
+      });
+    }
+    propertiesMount.querySelectorAll("[data-open-comment]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        activeCommentId = button.getAttribute("data-open-comment");
+        renderProperties();
+      });
+    });
+    var exportButton = document.getElementById("export-config");
+    if (exportButton) exportButton.addEventListener("click", exportDump);
+    var detach = document.getElementById("detach-fragment");
+    if (detach) detach.addEventListener("click", detachSelection);
+    function bindClick(id, handler) {
+      var button = document.getElementById(id);
+      if (button) button.addEventListener("click", handler);
+    }
+    bindClick("suggest-groups", suggestGroups);
+    bindClick("toggle-preview", enterPreview);
+    bindClick("tool-comment", function () { setLaterTool("comment"); });
+    bindClick("tool-link", function () { setLaterTool("link"); });
+    bindClick("save-version", function () {
+      menuKind = menuKind === "versions" ? null : "versions";
+      renderFileMenu();
+    });
+    bindClick("toggle-inspector", function () {
+      inspectorOn = !inspectorOn;
+      renderProperties();
+      syncLaterButtons();
+    });
+    bindClick("save-fragment", function () {
+      menuKind = menuKind === "fragments" ? null : "fragments";
+      renderFileMenu();
+    });
+    bindClick("select-same", selectSame);
+    bindClick("copy-props", copyProperties);
+    bindClick("paste-props", pasteProperties);
+  }
+
+  function renderFileMenu() {
+    var menu = document.getElementById("file-menu");
+    if (!menu) return;
+    if (!menuKind) {
+      menu.hidden = true;
+      menu.innerHTML = "";
+      return;
+    }
+    menu.hidden = false;
+    if (menuKind === "versions") {
+      var versions = readVersions();
+      menu.innerHTML = '<h3>Снимки файла</h3><p class="menu-note">Автосохранение держит текущую форму. Снимок можно вернуть. Копия — отдельный файл.</p>' +
+        '<div class="file-row"><input id="version-title" class="title-input" placeholder="до таблицы"><button type="button" class="toolbar-button" data-file="save-version">Сохранить</button></div>' +
+        versions.map(function (version) {
+          return '<button type="button" class="toolbar-button" data-file="restore" data-id="' + version.id + '">' + escapeHtml(version.title) + "</button>";
+        }).join("") +
+        '<button type="button" class="toolbar-button" data-file="duplicate">Копия файла</button>';
+      return;
+    }
+    menu.innerHTML = '<h3>Заготовки</h3><p class="menu-note">Палитра остаётся каталогом видов. Заготовка повторяется на формах.</p>' +
+      '<button type="button" class="toolbar-button" data-file="save-fragment">Сохранить выделение</button>' +
+      fragments.map(function (frag) {
+        return '<button type="button" class="toolbar-button" data-file="place-fragment" data-id="' + frag.id + '">' + escapeHtml(frag.title || "Заготовка") + "</button>";
+      }).join("");
+  }
+
+  function syncLaterButtons() {
+    function press(id, on) {
+      var button = document.getElementById(id);
+      if (button) button.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    press("toggle-rulers", showRulers);
+    press("toggle-layout", showLayout);
+    press("toggle-inspector", inspectorOn);
+    press("tool-comment", laterTool === "comment");
+    press("tool-link", laterTool === "link");
+    var preview = document.getElementById("toggle-preview");
+    if (preview) {
+      preview.textContent = previewOn ? "Править" : "Просмотр";
+      preview.setAttribute("aria-pressed", previewOn ? "true" : "false");
+    }
+    var client = document.getElementById("toggle-client");
+    if (client) {
+      var frame = frameContaining(selectedId) || currentPage().frames[0] || null;
+      client.textContent = frame && frame.client === "mobile" ? "Мобильный" : "Настольный";
+    }
+    var presence = document.getElementById("presence");
+    if (presence) {
+      var extra = Object.keys(peerCursors).length;
+      presence.textContent = extra ? "В файле: вы и ещё " + extra : "В файле: вы";
+    }
+    document.body.classList.toggle("is-preview", previewOn);
+  }
+
+  document.getElementById("file-menu").addEventListener("click", function (event) {
+    var action = event.target.closest("[data-file]");
+    if (!action) return;
+    var kind = action.getAttribute("data-file");
+    if (kind === "save-version") saveVersion();
+    if (kind === "restore") restoreVersion(action.getAttribute("data-id"));
+    if (kind === "duplicate") duplicateFile();
+    if (kind === "save-fragment") saveFragment();
+    if (kind === "place-fragment") placeFragment(action.getAttribute("data-id"));
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!menuKind) return;
+    if (event.target.closest("#file-menu") || event.target.closest("[data-keep-menu]")) return;
+    menuKind = null;
+    renderFileMenu();
+  });
+
+  document.getElementById("toggle-rulers").addEventListener("click", toggleRulers);
+  document.getElementById("toggle-layout").addEventListener("click", toggleLayout);
+
+  var tabId = "tab-" + Math.random().toString(36).slice(2, 8);
+  var presenceChannel = null;
+  try {
+    presenceChannel = new BroadcastChannel("fesco-form-presence");
+    presenceChannel.onmessage = function (event) {
+      var data = event.data || {};
+      if (!data.id || data.id === tabId) return;
+      peerCursors[data.id] = data;
+      var el = document.getElementById("peer-cursor");
+      if (!el) return;
+      var view = viewport.getBoundingClientRect();
+      var host = stage.getBoundingClientRect();
+      el.hidden = false;
+      el.style.left = ((data.x - CANVAS_MIN) * zoom + host.left - view.left) + "px";
+      el.style.top = ((data.y - CANVAS_MIN) * zoom + host.top - view.top) + "px";
+      syncLaterButtons();
+    };
+  } catch (error) {
+    presenceChannel = null;
+  }
+  viewport.addEventListener("pointermove", function (event) {
+    if (!presenceChannel) return;
+    var now = Date.now();
+    if (now - peerStamp < 80) return;
+    peerStamp = now;
+    var world = worldPoint(event.clientX, event.clientY);
+    presenceChannel.postMessage({ id: tabId, x: world.x, y: world.y });
+  });
+
+  loadSavedFile();
+
+  (function bindLeftResize() {
+    var handle = document.getElementById("sidebar-left-resize");
+    var sidebar = document.getElementById("sidebar-left");
+    if (!handle || !sidebar) return;
+    var drag = null;
+    var minWidth = 200;
+
+    function maxWidth() {
+      var room = window.innerWidth - 300 - 360;
+      if (room < minWidth) return minWidth;
+      if (room > 720) return 720;
+      return room;
+    }
+
+    function clampWidth(px) {
+      var max = maxWidth();
+      if (px < minWidth) return minWidth;
+      if (px > max) return max;
+      return Math.round(px);
+    }
+
+    function applyWidth(px) {
+      var next = clampWidth(px);
+      document.documentElement.style.setProperty("--left", next + "px");
+      handle.setAttribute("aria-valuenow", String(next));
+      handle.setAttribute("aria-valuemax", String(maxWidth()));
+    }
+
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      drag = null;
+      handle.classList.remove("is-dragging");
+      document.body.classList.remove("is-resizing-left");
+    }
+
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      drag = { pointerId: event.pointerId };
+      handle.setPointerCapture(event.pointerId);
+      handle.classList.add("is-dragging");
+      document.body.classList.add("is-resizing-left");
+    });
+
+    handle.addEventListener("pointermove", function (event) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      applyWidth(event.clientX - sidebar.getBoundingClientRect().left);
+    });
+
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+
+    handle.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      event.stopPropagation();
+      var current = sidebar.getBoundingClientRect().width;
+      applyWidth(current + (event.key === "ArrowRight" ? 16 : -16));
+    });
+  })();
+
+  renderPalette();
+  render();
+})();
