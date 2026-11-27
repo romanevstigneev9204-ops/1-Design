@@ -734,6 +734,7 @@
     scaler.style.transform = "translate(" + panX + "px," + panY + "px)";
     if (zoomLabel) zoomLabel.textContent = Math.round(zoom * 100) + "%";
     drawRulers();
+    syncGridScale();
   }
 
   var canvasTool = "cursor";
@@ -3410,6 +3411,39 @@
     render();
   }
 
+  function gridVisual(size) {
+    var cell = size >= 1 ? size : 1;
+    var screen = cell * zoom;
+    var stride = 1;
+    if (screen < 8) stride = 2;
+    if (screen * 2 < 8) stride = 4;
+    if (screen * 4 < 8) stride = 8;
+    var step = cell * stride;
+    var thickness = 1 / zoom;
+    if (thickness > step * 0.35) thickness = step * 0.35;
+    return { step: step, thickness: thickness };
+  }
+
+  function gridLineStyle(overlay) {
+    var visual = gridVisual(overlay.size);
+    var ink = colorWithAlpha(overlay.color, overlay.transparency);
+    var t = visual.thickness.toFixed(2);
+    return "background-image:linear-gradient(to right," + ink + " " + t + "px,transparent " + t + "px),linear-gradient(to bottom," + ink + " " + t + "px,transparent " + t + "px);background-size:" + visual.step + "px " + visual.step + "px";
+  }
+
+  function syncGridScale() {
+    if (!showLayout || !stage) return;
+    var page = currentPage();
+    (page.frames || []).forEach(function (frame) {
+      var sheet = stage.querySelector('.form-sheet[data-id="' + frame.id + '"]');
+      if (!sheet) return;
+      var nodes = sheet.querySelectorAll(":scope > .layout-guides > .layout-grid");
+      var grids = (frame.gridOverlays || []).filter(function (overlay) { return overlay.direction === "grid"; });
+      if (nodes.length !== grids.length) return;
+      for (var i = 0; i < grids.length; i += 1) nodes[i].style.cssText = gridLineStyle(grids[i]);
+    });
+  }
+
   function layoutHtml(frame) {
     if (!showLayout || !frame) return "";
     ensureCanvasChrome(frame);
@@ -3417,8 +3451,7 @@
     var height = Math.max(1, (frame.height || 0) - 28);
     var marks = frame.gridOverlays.map(function (overlay) {
       if (overlay.direction === "grid") {
-        var ink = colorWithAlpha(overlay.color, overlay.transparency);
-        return '<span class="layout-grid" style="background-image:linear-gradient(to right,' + ink + " 1px,transparent 1px),linear-gradient(to bottom," + ink + " 1px,transparent 1px);background-size:" + overlay.size + "px " + overlay.size + 'px"></span>';
+        return '<span class="layout-grid" style="' + gridLineStyle(overlay) + '"></span>';
       }
       var vertical = overlay.direction === "columns";
       var placed = bandLayout(vertical ? width : height, overlay.count, overlay.align);
