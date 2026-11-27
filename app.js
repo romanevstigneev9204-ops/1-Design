@@ -181,6 +181,8 @@
   var styleClip = null;
   var activeCommentId = null;
   var guideDrag = null;
+  var selectedGuide = null;
+  var guidePanelCollapsed = false;
   var peerCursors = {};
   var peerStamp = 0;
   var saveTimer = null;
@@ -207,6 +209,9 @@
 
   viewport.addEventListener("click", function (event) {
     if (Date.now() < ignoreClickUntil) return;
+    if (event.target.closest(".guide-panel")) return;
+    if (event.target.closest(".user-guide")) return;
+    if (selectedGuide) selectedGuide = null;
     var pin = event.target.closest("[data-comment]");
     if (pin) {
       activeCommentId = pin.getAttribute("data-comment");
@@ -2770,7 +2775,7 @@
 
   viewport.addEventListener("pointerdown", function (event) {
     if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
-    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler")) return;
+    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler") || event.target.closest(".user-guide") || event.target.closest(".guide-panel")) return;
     var hit = event.target.closest(".control");
     if (!hit) {
       var caption = event.target.closest(".form-caption");
@@ -2881,7 +2886,7 @@
 
   viewport.addEventListener("pointerdown", function (event) {
     if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
-    if (event.target.closest(".control") || event.target.closest(".resize-handle") || event.target.closest(".form-caption") || event.target.closest(".ruler") || event.target.closest(".comment-pin")) return;
+    if (event.target.closest(".control") || event.target.closest(".resize-handle") || event.target.closest(".form-caption") || event.target.closest(".ruler") || event.target.closest(".comment-pin") || event.target.closest(".user-guide") || event.target.closest(".guide-panel")) return;
     var body = event.target.closest(".form-sheet-body");
     var onCanvas = event.target === viewport || event.target === stage || event.target === scaler || event.target.classList.contains("canvas-empty");
     if (!body && !onCanvas) return;
@@ -3190,6 +3195,11 @@
       return;
     }
     if (event.key !== "Delete" && event.key !== "Backspace") return;
+    if (selectedGuide) {
+      event.preventDefault();
+      deleteSelectedGuide();
+      return;
+    }
     event.preventDefault();
     deleteSelectedObject();
   });
@@ -3251,10 +3261,42 @@
   }
 
   function guideHtml(frame) {
+    if (!showRulers) return "";
     return (frame.guides || []).map(function (guide) {
       var style = guide.axis === "x" ? "left:" + guide.at + "px" : "top:" + guide.at + "px";
-      return '<span class="user-guide is-' + guide.axis + '" style="' + style + '"></span>';
+      var selected = selectedGuide && selectedGuide.id === guide.id ? " is-selected" : "";
+      return '<span class="user-guide is-' + guide.axis + selected + '" data-guide="' + guide.id + '" data-frame="' + frame.id + '" style="' + style + '"></span>';
     }).join("");
+  }
+
+  function findGuide(frame, id) {
+    var list = frame && frame.guides ? frame.guides : [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function deleteSelectedGuide() {
+    if (!selectedGuide) return;
+    var frame = findNode(selectedGuide.frameId);
+    var list = frame && frame.guides ? frame.guides : null;
+    if (!list) {
+      selectedGuide = null;
+      return;
+    }
+    var index = -1;
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === selectedGuide.id) index = i;
+    }
+    if (index < 0) {
+      selectedGuide = null;
+      return;
+    }
+    remember();
+    list.splice(index, 1);
+    selectedGuide = null;
+    render();
   }
 
   function layoutHtml(frame) {
@@ -3321,6 +3363,15 @@
     }
   }
 
+  function pointerOnSourceRuler(event, axis) {
+    var view = viewport.getBoundingClientRect();
+    var x = event.clientX - view.left;
+    var y = event.clientY - view.top;
+    if (x < 0 || y < 0 || x > view.width || y > view.height) return false;
+    if (axis === "y") return y <= 20;
+    return x <= 20;
+  }
+
   function bindRuler(id, axis) {
     var ruler = document.getElementById(id);
     if (!ruler) return;
@@ -3328,7 +3379,7 @@
       if (!showRulers || event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
-      guideDrag = { pointerId: event.pointerId, axis: axis };
+      guideDrag = { pointerId: event.pointerId, axis: axis, mode: "create" };
       moveGuidePreview(event, axis);
     });
   }
@@ -3336,31 +3387,88 @@
   bindRuler("ruler-x", "y");
   bindRuler("ruler-y", "x");
 
+  viewport.addEventListener("pointerdown", function (event) {
+    var guideEl = event.target.closest(".user-guide");
+    if (!guideEl || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    var frame = findNode(guideEl.getAttribute("data-frame"));
+    var guide = findGuide(frame, guideEl.getAttribute("data-guide"));
+    if (!frame || !guide) return;
+    selectedGuide = { id: guide.id, frameId: frame.id };
+    guideDrag = {
+      pointerId: event.pointerId,
+      axis: guide.axis,
+      mode: "move",
+      frameId: frame.id,
+      guideId: guide.id,
+      moved: false
+    };
+    stage.querySelectorAll(".user-guide").forEach(function (el) {
+      el.classList.toggle("is-selected", el.getAttribute("data-guide") === guide.id);
+    });
+  }, true);
+
+  function placeGuideAt(guide, frame, event) {
+    var world = worldPoint(event.clientX, event.clientY);
+    guide.at = Math.round(guide.axis === "x" ? world.x - frame.x : world.y - frame.y);
+    var el = stage.querySelector('[data-guide="' + guide.id + '"]');
+    if (!el) return;
+    if (guide.axis === "x") el.style.left = guide.at + "px";
+    else el.style.top = guide.at + "px";
+  }
+
   window.addEventListener("pointermove", function (event) {
     if (!guideDrag || event.pointerId !== guideDrag.pointerId) return;
+    if (guideDrag.mode === "move") {
+      var frame = findNode(guideDrag.frameId);
+      var guide = findGuide(frame, guideDrag.guideId);
+      if (!frame || !guide) return;
+      if (!guideDrag.moved) {
+        remember();
+        guideDrag.moved = true;
+      }
+      placeGuideAt(guide, frame, event);
+      return;
+    }
     moveGuidePreview(event, guideDrag.axis);
   });
 
   window.addEventListener("pointerup", function (event) {
     if (!guideDrag || event.pointerId !== guideDrag.pointerId) return;
+    if (guideDrag.mode === "move") {
+      var frame = findNode(guideDrag.frameId);
+      var guide = findGuide(frame, guideDrag.guideId);
+      var dropOnRuler = guide && showRulers && pointerOnSourceRuler(event, guide.axis);
+      if (dropOnRuler) {
+        if (!guideDrag.moved) remember();
+        var index = frame.guides.indexOf(guide);
+        if (index >= 0) frame.guides.splice(index, 1);
+        selectedGuide = null;
+      }
+      guideDrag = null;
+      ignoreClickUntil = Date.now() + 300;
+      render();
+      return;
+    }
     var axis = guideDrag.axis;
     guideDrag = null;
     var preview = document.getElementById("guide-preview");
     if (preview) preview.hidden = true;
     ignoreClickUntil = Date.now() + 300;
     var world = worldPoint(event.clientX, event.clientY);
-    var frame = frameUnderWorld(world);
-    if (!frame) {
+    var target = frameUnderWorld(world);
+    if (!target) {
       statusNote = "Направляющая ставится на форму";
       renderStatus();
       return;
     }
     remember();
-    if (!frame.guides) frame.guides = [];
-    frame.guides.push({
+    if (!target.guides) target.guides = [];
+    target.guides.push({
       id: "guide-" + nextSerial,
       axis: axis,
-      at: Math.round(axis === "x" ? world.x - frame.x : world.y - frame.y)
+      at: Math.round(axis === "x" ? world.x - target.x : world.y - target.y)
     });
     nextSerial += 1;
     render();
@@ -3368,7 +3476,8 @@
 
   function toggleRulers() {
     showRulers = !showRulers;
-    drawRulers();
+    if (!showRulers) selectedGuide = null;
+    renderCanvas();
     syncLaterButtons();
   }
 
@@ -3376,6 +3485,22 @@
     showLayout = !showLayout;
     renderCanvas();
     syncLaterButtons();
+  }
+
+  function renderGuidePanel() {
+    var panel = document.getElementById("guide-panel");
+    if (!panel) return;
+    panel.hidden = !(showRulers || showLayout);
+    panel.classList.toggle("is-collapsed", guidePanelCollapsed);
+    var fold = document.getElementById("guide-panel-toggle");
+    if (fold) {
+      fold.textContent = guidePanelCollapsed ? "Развернуть" : "Свернуть";
+      fold.setAttribute("aria-expanded", guidePanelCollapsed ? "false" : "true");
+    }
+    var rulersBox = document.getElementById("guide-panel-rulers");
+    var gridBox = document.getElementById("guide-panel-grid");
+    if (rulersBox) rulersBox.checked = showRulers;
+    if (gridBox) gridBox.checked = showLayout;
   }
 
   function walkAll(visitor) {
@@ -4158,6 +4283,7 @@
       presence.textContent = extra ? "В файле: вы и ещё " + extra : "В файле: вы";
     }
     document.body.classList.toggle("is-preview", previewOn);
+    renderGuidePanel();
   }
 
   document.getElementById("file-menu").addEventListener("click", function (event) {
@@ -4180,6 +4306,32 @@
 
   document.getElementById("toggle-rulers").addEventListener("click", toggleRulers);
   document.getElementById("toggle-layout").addEventListener("click", toggleLayout);
+
+  (function bindGuidePanel() {
+    var panel = document.getElementById("guide-panel");
+    var fold = document.getElementById("guide-panel-toggle");
+    var rulersBox = document.getElementById("guide-panel-rulers");
+    var gridBox = document.getElementById("guide-panel-grid");
+    if (!panel || !fold || !rulersBox || !gridBox) return;
+    panel.addEventListener("pointerdown", function (event) {
+      event.stopPropagation();
+    });
+    panel.addEventListener("click", function (event) {
+      event.stopPropagation();
+    });
+    fold.addEventListener("click", function () {
+      guidePanelCollapsed = !guidePanelCollapsed;
+      renderGuidePanel();
+    });
+    rulersBox.addEventListener("change", function () {
+      if (rulersBox.checked === showRulers) return;
+      toggleRulers();
+    });
+    gridBox.addEventListener("change", function () {
+      if (gridBox.checked === showLayout) return;
+      toggleLayout();
+    });
+  })();
 
   var tabId = "tab-" + Math.random().toString(36).slice(2, 8);
   var presenceChannel = null;

@@ -108,6 +108,16 @@
             <div id="ruler-x" class="ruler ruler-x" hidden></div>
             <div id="ruler-y" class="ruler ruler-y" hidden></div>
             <div id="guide-preview" class="guide-preview" hidden></div>
+            <aside id="guide-panel" class="guide-panel" hidden>
+              <div class="guide-panel-bar">
+                <p class="guide-panel-title">Направляющие и сетка</p>
+                <button type="button" class="guide-panel-fold" id="guide-panel-toggle" aria-expanded="true">Свернуть</button>
+              </div>
+              <div class="guide-panel-body" id="guide-panel-body">
+                <label class="guide-panel-row"><input id="guide-panel-rulers" type="checkbox"> Показ направляющих</label>
+                <label class="guide-panel-row"><input id="guide-panel-grid" type="checkbox"> Показ сетки</label>
+              </div>
+            </aside>
             <div id="peer-cursor" class="peer-cursor" hidden>коллега</div>
             <div class="canvas-scaler" id="canvas-scaler">
               <div class="canvas-stage" id="canvas-stage"></div>

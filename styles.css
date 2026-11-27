@@ -2237,8 +2237,49 @@ body.is-resizing-left {
 .guide-preview {
   position: absolute;
   z-index: 5;
-  pointer-events: none;
   background: var(--focus);
+}
+
+.user-guide {
+  pointer-events: auto;
+}
+
+.guide-preview {
+  pointer-events: none;
+}
+
+.user-guide.is-x {
+  cursor: ew-resize;
+}
+
+.user-guide.is-y {
+  cursor: ns-resize;
+}
+
+.user-guide.is-x::before,
+.user-guide.is-y::before {
+  content: "";
+  position: absolute;
+}
+
+.user-guide.is-x::before {
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 11px;
+}
+
+.user-guide.is-y::before {
+  left: 0;
+  right: 0;
+  top: -5px;
+  height: 11px;
+}
+
+.user-guide.is-selected {
+  z-index: 6;
+  background: #e23b2d;
+  box-shadow: 0 0 0 1px #e23b2d;
 }
 
 .user-guide.is-x,
@@ -2257,6 +2298,70 @@ body.is-resizing-left {
 
 .guide-preview {
   z-index: 8;
+}
+
+.guide-panel {
+  position: absolute;
+  top: 28px;
+  right: 12px;
+  z-index: 45;
+  width: 260px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.guide-panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+}
+
+.guide-panel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.guide-panel-fold {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.guide-panel-fold:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.guide-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.guide-panel.is-collapsed .guide-panel-body {
+  display: none;
+}
+
+.guide-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .layout-guides {
