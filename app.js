@@ -1399,6 +1399,16 @@
       return item.title;
     });
     var view = viewField.mixed ? "Смешано" : viewField.value;
+    var framesOnly = nodes.every(function (item) { return item.type === "frame"; });
+    var titleRow = framesOnly
+      ? ""
+      : '<div class="property-row"><dt><label for="prop-title">Заголовок</label></dt><dd>' +
+        '<input id="prop-title" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
+        escapeHtml(titleField.mixed ? "" : titleField.value) +
+        '" placeholder="' +
+        (titleField.mixed ? "Смешано" : "") +
+        '">' +
+        "</dd></div>";
     propertiesMount.innerHTML =
       '<h3 class="properties-kind">' +
       escapeHtml(kind) +
@@ -1410,15 +1420,7 @@
       '<div class="property-row"><dt>Имя</dt><dd>' +
       escapeHtml(nameField.mixed ? "Смешано" : nameField.value) +
       "</dd></div>" +
-      '<div class="property-row"><dt><label for="prop-title">Заголовок</label></dt><dd>' +
-      '<input id="prop-title" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
-      escapeHtml(titleField.mixed ? "" : titleField.value) +
-      '" placeholder="' +
-      (titleField.mixed ? "Смешано" : "") +
-      '"' +
-      (nodes.every(function (item) { return item.type === "frame"; }) ? " readonly" : "") +
-      ">" +
-      "</dd></div>" +
+      titleRow +
       coordFields(nodes) +
       '<div class="property-row"><dt>Вид</dt><dd>' +
       escapeHtml(view) +
@@ -1436,6 +1438,7 @@
           titleNoted = true;
         }
         nodes.forEach(function (item) {
+          if (item.type === "frame") return;
           item.title = event.target.value;
           if (item.fragmentRole === "instance") item.overrideTitle = true;
           if (item.fragmentRole === "master") syncFragmentField(item, "title");
