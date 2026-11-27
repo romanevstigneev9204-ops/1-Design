@@ -2371,6 +2371,19 @@ body.is-resizing-left {
   padding: 0 12px 12px;
 }
 
+.canvas-float.is-collapsed {
+  align-self: flex-end;
+  width: auto;
+}
+
+.canvas-float.is-collapsed .canvas-float-title {
+  display: none;
+}
+
+.canvas-float.is-collapsed .canvas-float-bar {
+  padding: 4px;
+}
+
 .canvas-float.is-collapsed .canvas-float-body {
   display: none;
 }
