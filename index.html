@@ -108,16 +108,36 @@
             <div id="ruler-x" class="ruler ruler-x" hidden></div>
             <div id="ruler-y" class="ruler ruler-y" hidden></div>
             <div id="guide-preview" class="guide-preview" hidden></div>
-            <aside id="guide-panel" class="guide-panel" hidden>
-              <div class="guide-panel-bar">
-                <p class="guide-panel-title">Направляющие и сетка</p>
-                <button type="button" class="guide-panel-fold" id="guide-panel-toggle" aria-expanded="true">Свернуть</button>
-              </div>
-              <div class="guide-panel-body" id="guide-panel-body">
-                <label class="guide-panel-row"><input id="guide-panel-rulers" type="checkbox"> Показ направляющих</label>
-                <label class="guide-panel-row"><input id="guide-panel-grid" type="checkbox"> Показ сетки</label>
-              </div>
-            </aside>
+            <div id="canvas-floats" class="canvas-floats">
+              <aside id="guides-settings" class="canvas-float" hidden>
+                <div class="canvas-float-bar">
+                  <p class="canvas-float-title">Настройка направляющих</p>
+                  <button type="button" class="canvas-float-fold" id="guides-settings-toggle" aria-expanded="true" title="Свернуть" aria-label="Свернуть">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 10.4 8 5.6l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </button>
+                </div>
+                <div class="canvas-float-body" id="guides-settings-body">
+                  <div class="float-row">
+                    <label for="guide-color">Цвет</label>
+                    <input id="guide-color" class="float-color" type="color" value="#1f4b99">
+                  </div>
+                  <div class="float-row">
+                    <label for="guide-thickness">Толщина</label>
+                    <input id="guide-thickness" class="title-input" type="number" min="1" max="12" step="1" value="1" inputmode="numeric">
+                  </div>
+                  <button type="button" class="toolbar-button float-action" id="guide-clear">Очистить</button>
+                </div>
+              </aside>
+              <aside id="grid-settings" class="canvas-float" hidden>
+                <div class="canvas-float-bar">
+                  <p class="canvas-float-title">Настройка сетки</p>
+                  <button type="button" class="canvas-float-fold" id="grid-settings-toggle" aria-expanded="true" title="Свернуть" aria-label="Свернуть">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 10.4 8 5.6l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </button>
+                </div>
+                <div class="canvas-float-body" id="grid-settings-body"></div>
+              </aside>
+            </div>
             <div id="peer-cursor" class="peer-cursor" hidden>коллега</div>
             <div class="canvas-scaler" id="canvas-scaler">
               <div class="canvas-stage" id="canvas-stage"></div>

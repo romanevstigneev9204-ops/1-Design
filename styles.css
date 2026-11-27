@@ -2300,12 +2300,22 @@ body.is-resizing-left {
   z-index: 8;
 }
 
-.guide-panel {
+.canvas-floats {
   position: absolute;
   top: 28px;
   right: 12px;
   z-index: 45;
-  width: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(300px, calc(100% - 24px));
+  max-height: calc(100% - 40px);
+  pointer-events: none;
+}
+
+.canvas-float {
+  pointer-events: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
@@ -2313,7 +2323,7 @@ body.is-resizing-left {
   box-shadow: var(--shadow);
 }
 
-.guide-panel-bar {
+.canvas-float-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2321,52 +2331,136 @@ body.is-resizing-left {
   padding: 8px 8px 8px 12px;
 }
 
-.guide-panel-title {
+.canvas-float-title {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.guide-panel-fold {
+.canvas-float-fold {
   flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 0;
   background: transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: 12px;
   cursor: pointer;
 }
 
-.guide-panel-fold:hover {
+.canvas-float-fold svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.canvas-float-fold:hover {
   background: var(--hover);
   color: var(--text);
 }
 
-.guide-panel-body {
+.canvas-float-body {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 0 12px 12px;
 }
 
-.guide-panel.is-collapsed .guide-panel-body {
+.canvas-float.is-collapsed .canvas-float-body {
   display: none;
 }
 
-.guide-panel-row {
+.float-row {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.float-row label {
+  color: var(--muted);
+}
+
+.float-color {
+  width: 100%;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.float-action {
+  align-self: flex-start;
+}
+
+.float-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.overlay-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+
+.overlay-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.overlay-delete {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.float-opacity {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  cursor: pointer;
+  min-width: 0;
+}
+
+.float-opacity input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.float-opacity-value {
+  flex: 0 0 36px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.overlay-add {
+  width: 100%;
 }
 
 .layout-guides {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 26px;
+  bottom: 0;
   z-index: 1;
   pointer-events: none;
 }
@@ -2386,6 +2480,21 @@ body.is-resizing-left {
   left: 0;
   right: 0;
   height: 1px;
+}
+
+.layout-band {
+  position: absolute;
+  pointer-events: none;
+}
+
+.layout-band.is-col {
+  top: 0;
+  bottom: 0;
+}
+
+.layout-band.is-row {
+  left: 0;
+  right: 0;
 }
 
 .canvas-section {
@@ -2543,7 +2652,8 @@ body.is-preview .ruler,
 body.is-preview .ruler-corner,
 body.is-preview .layout-guides,
 body.is-preview .canvas-section,
-body.is-preview .user-guide {
+body.is-preview .user-guide,
+body.is-preview .canvas-floats {
   display: none !important;
 }
 

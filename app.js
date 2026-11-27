@@ -144,6 +144,8 @@
       height: 420,
       children: [],
       guides: [],
+      guideStyle: { color: "#1f4b99", thickness: 1 },
+      gridOverlays: defaultGridOverlays(),
       layout: { kind: "columns", count: 3, gap: 16 },
       client: "desktop"
     };
@@ -182,7 +184,9 @@
   var activeCommentId = null;
   var guideDrag = null;
   var selectedGuide = null;
-  var guidePanelCollapsed = false;
+  var guidesCollapsed = false;
+  var gridCollapsed = false;
+  var gridBodyKey = "";
   var peerCursors = {};
   var peerStamp = 0;
   var saveTimer = null;
@@ -209,7 +213,7 @@
 
   viewport.addEventListener("click", function (event) {
     if (Date.now() < ignoreClickUntil) return;
-    if (event.target.closest(".guide-panel")) return;
+    if (event.target.closest(".canvas-float")) return;
     if (event.target.closest(".user-guide")) return;
     if (selectedGuide) selectedGuide = null;
     var pin = event.target.closest("[data-comment]");
@@ -530,6 +534,7 @@
     fragments = state.fragments || [];
     dropSections(pages);
     settleFormTitles(pages);
+    settleCanvasChrome(pages);
     historyMute = false;
     render();
     updateHistoryButtons();
@@ -2786,7 +2791,7 @@
 
   viewport.addEventListener("pointerdown", function (event) {
     if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
-    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler") || event.target.closest(".user-guide") || event.target.closest(".guide-panel")) return;
+    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler") || event.target.closest(".user-guide") || event.target.closest(".canvas-float")) return;
     var hit = event.target.closest(".control");
     if (!hit) {
       var caption = event.target.closest(".form-caption");
@@ -2897,7 +2902,7 @@
 
   viewport.addEventListener("pointerdown", function (event) {
     if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
-    if (event.target.closest(".control") || event.target.closest(".resize-handle") || event.target.closest(".form-caption") || event.target.closest(".ruler") || event.target.closest(".comment-pin") || event.target.closest(".user-guide") || event.target.closest(".guide-panel")) return;
+    if (event.target.closest(".control") || event.target.closest(".resize-handle") || event.target.closest(".form-caption") || event.target.closest(".ruler") || event.target.closest(".comment-pin") || event.target.closest(".user-guide") || event.target.closest(".canvas-float")) return;
     var body = event.target.closest(".form-sheet-body");
     var onCanvas = event.target === viewport || event.target === stage || event.target === scaler || event.target.classList.contains("canvas-empty");
     if (!body && !onCanvas) return;
@@ -3003,6 +3008,7 @@
   }
 
   viewport.addEventListener("contextmenu", function (event) {
+    if (event.target.closest(".canvas-float")) return;
     event.preventDefault();
     var body = event.target.closest(".form-sheet-body");
     if (body) {
@@ -3016,6 +3022,7 @@
 
   viewport.addEventListener("pointerdown", function (event) {
     if (canvasTool !== "hand" || event.button !== 0) return;
+    if (event.target.closest(".canvas-float")) return;
     handDrag = {
       id: event.pointerId,
       x: event.clientX,
@@ -3271,12 +3278,102 @@
     return null;
   }
 
+  function defaultGridOverlays() {
+    return [
+      { id: "ov-columns", direction: "columns", count: 4, color: "#1f4b99", transparency: 52, align: "left" },
+      { id: "ov-rows", direction: "rows", count: 4, color: "#c44747", transparency: 58, align: "top" }
+    ];
+  }
+
+  function settleCanvasChrome(list) {
+    (list || []).forEach(function (page) {
+      (page.frames || []).forEach(ensureCanvasChrome);
+    });
+  }
+
+  function currentSettingsFrame() {
+    var frame = frameContaining(selectedId);
+    if (frame) return frame;
+    var page = currentPage();
+    var frames = page && page.frames ? page.frames : [];
+    return frames.length ? frames[0] : null;
+  }
+
+  function ensureCanvasChrome(frame) {
+    if (!frame || frame.type !== "frame") return frame;
+    if (!frame.guideStyle || typeof frame.guideStyle !== "object") frame.guideStyle = { color: "#1f4b99", thickness: 1 };
+    if (!/^#[0-9a-fA-F]{6}$/.test(String(frame.guideStyle.color || ""))) frame.guideStyle.color = "#1f4b99";
+    else frame.guideStyle.color = String(frame.guideStyle.color).toLowerCase();
+    var thickness = parseInt(frame.guideStyle.thickness, 10);
+    frame.guideStyle.thickness = thickness >= 1 && thickness <= 12 ? thickness : 1;
+    if (!Array.isArray(frame.gridOverlays)) frame.gridOverlays = defaultGridOverlays();
+    frame.gridOverlays.forEach(normalizeOverlay);
+    return frame;
+  }
+
+  function normalizeOverlay(overlay) {
+    if (!overlay) return overlay;
+    overlay.direction = overlay.direction === "rows" ? "rows" : "columns";
+    var count = parseInt(overlay.count, 10);
+    overlay.count = count >= 1 && count <= 12 ? count : 4;
+    if (!/^#[0-9a-fA-F]{6}$/.test(String(overlay.color || ""))) overlay.color = overlay.direction === "rows" ? "#c44747" : "#1f4b99";
+    else overlay.color = String(overlay.color).toLowerCase();
+    var transparency = parseInt(overlay.transparency, 10);
+    overlay.transparency = transparency >= 0 && transparency <= 100 ? transparency : 55;
+    if (overlay.direction === "columns") {
+      if (overlay.align !== "left" && overlay.align !== "right" && overlay.align !== "center") overlay.align = "left";
+    } else if (overlay.align !== "top" && overlay.align !== "bottom" && overlay.align !== "center") overlay.align = "top";
+    return overlay;
+  }
+
+  function guideMetrics(frame) {
+    if (frame) ensureCanvasChrome(frame);
+    var style = frame && frame.guideStyle ? frame.guideStyle : { color: "#1f4b99", thickness: 1 };
+    return { color: style.color, thickness: style.thickness };
+  }
+
+  function colorWithAlpha(hex, transparency) {
+    var h = String(hex || "").replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) h = "1f4b99";
+    var n = parseInt(h, 16);
+    var alpha = (100 - Math.max(0, Math.min(100, transparency))) / 100;
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha.toFixed(3) + ")";
+  }
+
+  function bandLayout(size, count, align) {
+    var n = count;
+    var gutter = n > 1 ? 8 : 0;
+    var span = Math.round(size * 0.78);
+    var band = Math.floor((span - gutter * (n - 1)) / n);
+    if (band < 6) {
+      gutter = n > 1 ? 4 : 0;
+      band = Math.max(4, Math.floor((size - gutter * (n - 1)) / n));
+    }
+    var total = n * band + gutter * (n - 1);
+    if (total > size) {
+      band = Math.max(2, Math.floor((size - gutter * (n - 1)) / n));
+      total = n * band + gutter * (n - 1);
+    }
+    var extra = Math.max(0, size - total);
+    var start = 0;
+    if (align === "right" || align === "bottom") start = extra;
+    else if (align === "center") start = Math.round(extra / 2);
+    var offsets = [];
+    for (var i = 0; i < n; i += 1) offsets.push(start + i * (band + gutter));
+    return { band: band, offsets: offsets };
+  }
+
   function guideHtml(frame) {
     if (!showRulers) return "";
+    var metrics = guideMetrics(frame);
+    var shift = Math.floor(metrics.thickness / 2);
     return (frame.guides || []).map(function (guide) {
-      var style = guide.axis === "x" ? "left:" + guide.at + "px" : "top:" + guide.at + "px";
-      var selected = selectedGuide && selectedGuide.id === guide.id ? " is-selected" : "";
-      return '<span class="user-guide is-' + guide.axis + selected + '" data-guide="' + guide.id + '" data-frame="' + frame.id + '" style="' + style + '"></span>';
+      var selected = selectedGuide && selectedGuide.id === guide.id;
+      var pos = guide.axis === "x"
+        ? "left:" + (guide.at - shift) + "px;width:" + metrics.thickness + "px"
+        : "top:" + (guide.at - shift) + "px;height:" + metrics.thickness + "px";
+      var color = selected ? "" : "background:" + metrics.color + ";";
+      return '<span class="user-guide is-' + guide.axis + (selected ? " is-selected" : "") + '" data-guide="' + guide.id + '" data-frame="' + frame.id + '" style="' + pos + ";" + color + '"></span>';
     }).join("");
   }
 
@@ -3311,18 +3408,34 @@
   }
 
   function layoutHtml(frame) {
-    if (!showLayout) return "";
-    var layout = frame.layout || { kind: "columns", count: 3 };
-    var count = Math.max(2, Math.min(12, layout.count || 3));
-    var marks = "";
-    var index;
-    if (layout.kind === "rows" || layout.kind === "grid") {
-      for (index = 1; index < count; index += 1) marks += '<span class="layout-guide is-row" style="top:' + (index * 100 / count) + '%"></span>';
-    }
-    if (layout.kind !== "rows") {
-      for (index = 1; index < count; index += 1) marks += '<span class="layout-guide is-col" style="left:' + (index * 100 / count) + '%"></span>';
-    }
+    if (!showLayout || !frame) return "";
+    ensureCanvasChrome(frame);
+    var width = Math.max(1, (frame.width || 0) - 2);
+    var height = Math.max(1, (frame.height || 0) - 28);
+    var marks = frame.gridOverlays.map(function (overlay) {
+      var vertical = overlay.direction === "columns";
+      var placed = bandLayout(vertical ? width : height, overlay.count, overlay.align);
+      var color = colorWithAlpha(overlay.color, overlay.transparency);
+      return placed.offsets.map(function (offset) {
+        if (vertical) return '<span class="layout-band is-col" style="left:' + offset + "px;width:" + placed.band + "px;background:" + color + '"></span>';
+        return '<span class="layout-band is-row" style="top:' + offset + "px;height:" + placed.band + "px;background:" + color + '"></span>';
+      }).join("");
+    }).join("");
     return '<div class="layout-guides" aria-hidden="true">' + marks + "</div>";
+  }
+
+  function repaintFrameChrome(frame) {
+    if (!frame) return;
+    var sheet = stage.querySelector('.form-sheet[data-id="' + frame.id + '"]');
+    if (!sheet) return;
+    sheet.querySelectorAll(":scope > .user-guide").forEach(function (el) { el.remove(); });
+    var layout = sheet.querySelector(":scope > .layout-guides");
+    if (layout) layout.remove();
+    var html = guideHtml(frame) + layoutHtml(frame);
+    if (!html) return;
+    var body = sheet.querySelector(":scope > .form-sheet-body");
+    if (body) body.insertAdjacentHTML("afterend", html);
+    else sheet.insertAdjacentHTML("beforeend", html);
   }
 
   function drawRulers() {
@@ -3359,17 +3472,19 @@
     var el = document.getElementById("guide-preview");
     if (!el) return;
     var view = viewport.getBoundingClientRect();
+    var metrics = guideMetrics(currentSettingsFrame());
     el.hidden = false;
     el.className = "guide-preview is-" + axis;
+    el.style.background = metrics.color;
     if (axis === "x") {
       el.style.left = event.clientX - view.left + "px";
       el.style.top = "20px";
-      el.style.width = "1px";
+      el.style.width = metrics.thickness + "px";
       el.style.height = Math.max(0, view.height - 20) + "px";
     } else {
       el.style.top = event.clientY - view.top + "px";
       el.style.left = "20px";
-      el.style.height = "1px";
+      el.style.height = metrics.thickness + "px";
       el.style.width = Math.max(0, view.width - 20) + "px";
     }
   }
@@ -3498,20 +3613,140 @@
     syncLaterButtons();
   }
 
-  function renderGuidePanel() {
-    var panel = document.getElementById("guide-panel");
-    if (!panel) return;
-    panel.hidden = !(showRulers || showLayout);
-    panel.classList.toggle("is-collapsed", guidePanelCollapsed);
-    var fold = document.getElementById("guide-panel-toggle");
-    if (fold) {
-      fold.textContent = guidePanelCollapsed ? "Развернуть" : "Свернуть";
-      fold.setAttribute("aria-expanded", guidePanelCollapsed ? "false" : "true");
+  function chevronSvg(up) {
+    var d = up ? "M3.2 10.4 8 5.6l4.8 4.8" : "M3.2 5.6 8 10.4l4.8-4.8";
+    return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+  }
+
+  function setFloatFold(button, collapsed) {
+    if (!button) return;
+    var label = collapsed ? "Развернуть" : "Свернуть";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    button.innerHTML = chevronSvg(!collapsed);
+  }
+
+  function findOverlay(frame, id) {
+    var list = frame && frame.gridOverlays ? frame.gridOverlays : [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) return list[i];
     }
-    var rulersBox = document.getElementById("guide-panel-rulers");
-    var gridBox = document.getElementById("guide-panel-grid");
-    if (rulersBox) rulersBox.checked = showRulers;
-    if (gridBox) gridBox.checked = showLayout;
+    return null;
+  }
+
+  function overlayOptions(direction, align) {
+    var pairs = direction === "rows"
+      ? [["top", "Сверху"], ["bottom", "Снизу"], ["center", "От центра"]]
+      : [["left", "Слева"], ["right", "Справа"], ["center", "По центру"]];
+    return pairs.map(function (pair) {
+      return '<option value="' + pair[0] + '"' + (pair[0] === align ? " selected" : "") + ">" + pair[1] + "</option>";
+    }).join("");
+  }
+
+  function gridBodySignature(frame) {
+    if (!frame) return "none";
+    ensureCanvasChrome(frame);
+    return frame.id + ":" + frame.gridOverlays.map(function (overlay) {
+      return overlay.id + ":" + overlay.direction;
+    }).join("|");
+  }
+
+  function syncOverlayFields(frame) {
+    if (!frame) return;
+    frame.gridOverlays.forEach(function (overlay) {
+      var card = null;
+      var cards = document.querySelectorAll("#grid-settings .overlay-card");
+      for (var i = 0; i < cards.length; i += 1) {
+        if (cards[i].getAttribute("data-overlay") === overlay.id) card = cards[i];
+      }
+      if (!card) return;
+      var count = card.querySelector('[data-overlay-field="count"]');
+      var color = card.querySelector('[data-overlay-field="color"]');
+      var transparency = card.querySelector('[data-overlay-field="transparency"]');
+      var align = card.querySelector('[data-overlay-field="align"]');
+      var value = card.querySelector(".float-opacity-value");
+      if (count && document.activeElement !== count) count.value = String(overlay.count);
+      if (color && document.activeElement !== color) color.value = overlay.color;
+      if (transparency && document.activeElement !== transparency) transparency.value = String(overlay.transparency);
+      if (align && document.activeElement !== align) align.value = overlay.align;
+      if (value && document.activeElement !== transparency) value.textContent = overlay.transparency + "%";
+    });
+  }
+
+  function renderGridBody(frame) {
+    var body = document.getElementById("grid-settings-body");
+    if (!body) return;
+    if (!frame) {
+      body.innerHTML = '<p class="float-note">Нет текущей формы</p>';
+      gridBodyKey = "none";
+      return;
+    }
+    ensureCanvasChrome(frame);
+    var key = gridBodySignature(frame);
+    if (key === gridBodyKey && body.querySelector(".overlay-card, .overlay-add, .float-note")) {
+      syncOverlayFields(frame);
+      return;
+    }
+    var html = frame.gridOverlays.map(function (overlay, index) {
+      var countLabel = overlay.direction === "rows" ? "Строк" : "Столбцов";
+      return '<section class="overlay-card" data-overlay="' + escapeHtml(overlay.id) + '">' +
+        '<div class="overlay-card-head"><span>Наложение ' + (index + 1) + '</span>' +
+        '<button type="button" class="toolbar-button overlay-delete" data-overlay-delete="' + escapeHtml(overlay.id) + '">Удалить</button></div>' +
+        '<div class="float-row"><label for="ov-dir-' + index + '">Направление</label>' +
+        '<select id="ov-dir-' + index + '" class="title-input" data-overlay-field="direction">' +
+        '<option value="columns"' + (overlay.direction === "columns" ? " selected" : "") + '>Столбцы</option>' +
+        '<option value="rows"' + (overlay.direction === "rows" ? " selected" : "") + ">Строки</option></select></div>" +
+        '<div class="float-row"><label for="ov-count-' + index + '">' + countLabel + "</label>" +
+        '<input id="ov-count-' + index + '" class="title-input" type="number" min="1" max="12" step="1" data-overlay-field="count" value="' + overlay.count + '"></div>' +
+        '<div class="float-row"><label for="ov-color-' + index + '">Цвет</label>' +
+        '<input id="ov-color-' + index + '" class="float-color" type="color" data-overlay-field="color" value="' + overlay.color + '"></div>' +
+        '<div class="float-row"><label for="ov-opacity-' + index + '">Прозрачность</label>' +
+        '<span class="float-opacity"><input id="ov-opacity-' + index + '" type="range" min="0" max="100" step="1" data-overlay-field="transparency" value="' + overlay.transparency + '">' +
+        '<span class="float-opacity-value">' + overlay.transparency + "%</span></span></div>" +
+        '<div class="float-row"><label for="ov-align-' + index + '">Выравнивание</label>' +
+        '<select id="ov-align-' + index + '" class="title-input" data-overlay-field="align">' + overlayOptions(overlay.direction, overlay.align) + "</select></div>" +
+        "</section>";
+    }).join("");
+    if (!frame.gridOverlays.length) html = '<p class="float-note">Наложений нет</p>';
+    body.innerHTML = html + '<button type="button" class="toolbar-button overlay-add" id="overlay-add">Добавить наложение</button>';
+    gridBodyKey = key;
+  }
+
+  function renderGuidePanel() {
+    var guides = document.getElementById("guides-settings");
+    var grid = document.getElementById("grid-settings");
+    if (guides) {
+      guides.hidden = !showRulers;
+      guides.classList.toggle("is-collapsed", guidesCollapsed);
+      setFloatFold(document.getElementById("guides-settings-toggle"), guidesCollapsed);
+    }
+    if (grid) {
+      grid.hidden = !showLayout;
+      grid.classList.toggle("is-collapsed", gridCollapsed);
+      setFloatFold(document.getElementById("grid-settings-toggle"), gridCollapsed);
+    }
+    var frame = currentSettingsFrame();
+    var color = document.getElementById("guide-color");
+    var thickness = document.getElementById("guide-thickness");
+    var clear = document.getElementById("guide-clear");
+    if (frame) ensureCanvasChrome(frame);
+    if (color) {
+      color.disabled = !frame;
+      if (frame && document.activeElement !== color) color.value = frame.guideStyle.color;
+    }
+    if (thickness) {
+      thickness.disabled = !frame;
+      if (frame && document.activeElement !== thickness) thickness.value = String(frame.guideStyle.thickness);
+    }
+    if (clear) clear.disabled = !frame;
+    renderGridBody(frame);
+  }
+
+  function applyGuideStyle(frame) {
+    if (!frame) return;
+    ensureCanvasChrome(frame);
+    repaintFrameChrome(frame);
   }
 
   function walkAll(visitor) {
@@ -3799,6 +4034,7 @@
     }
     dropSections(pages);
     settleFormTitles(pages);
+    settleCanvasChrome(pages);
     scheduleSave();
   }
 
@@ -4042,9 +4278,6 @@
       html += fieldRow('<label for="prop-color">Цвет</label>', '<input id="prop-color" class="title-input" value="' + escapeHtml(node.color || "") + '" placeholder="#1f4b99 или синий">');
     }
     if (nodes.length === 1 && node.type === "frame") {
-      var layout = node.layout || { kind: "columns", count: 3 };
-      html += fieldRow("Макет", selectBox("prop-layout", layout.kind || "columns", [["columns", "Колонки"], ["rows", "Ряды"], ["grid", "Сетка"]], false));
-      html += fieldRow('<label for="prop-layout-count">Долей</label>', '<input id="prop-layout-count" class="title-input" type="number" min="2" max="12" value="' + (layout.count || 3) + '">');
       html += fieldRow("Клиент", selectBox("prop-frame-client", node.client === "mobile" ? "mobile" : "desktop", [["desktop", "Настольный"], ["mobile", "Мобильный"]], false));
     }
     return html;
@@ -4131,12 +4364,6 @@
     bindSelect("prop-client-only", function (value) {
       nodes.forEach(function (node) { if (node.type !== "frame") node.clientOnly = value; });
     });
-    bindSelect("prop-layout", function (value) {
-      var frame = nodes[nodes.length - 1];
-      if (!frame || frame.type !== "frame") return;
-      if (!frame.layout) frame.layout = { kind: value, count: 3, gap: 16 };
-      frame.layout.kind = value;
-    });
     bindSelect("prop-frame-client", function (value) {
       setFrameClient(nodes[nodes.length - 1], value);
     });
@@ -4160,18 +4387,6 @@
     bindText("prop-color", function (value) {
       nodes.forEach(function (node) { node.color = value; });
     });
-    var count = document.getElementById("prop-layout-count");
-    if (count) {
-      count.addEventListener("change", function () {
-        var frame = nodes[nodes.length - 1];
-        if (!frame || frame.type !== "frame") return;
-        remember();
-        if (!frame.layout) frame.layout = { kind: "columns", count: 3, gap: 16 };
-        var next = parseInt(count.value, 10);
-        frame.layout.count = next >= 2 && next <= 12 ? next : 3;
-        render();
-      });
-    }
     var commentText = document.getElementById("comment-text");
     if (commentText) {
       var commentNoted = false;
@@ -4318,30 +4533,167 @@
   document.getElementById("toggle-rulers").addEventListener("click", toggleRulers);
   document.getElementById("toggle-layout").addEventListener("click", toggleLayout);
 
-  (function bindGuidePanel() {
-    var panel = document.getElementById("guide-panel");
-    var fold = document.getElementById("guide-panel-toggle");
-    var rulersBox = document.getElementById("guide-panel-rulers");
-    var gridBox = document.getElementById("guide-panel-grid");
-    if (!panel || !fold || !rulersBox || !gridBox) return;
-    panel.addEventListener("pointerdown", function (event) {
-      event.stopPropagation();
-    });
-    panel.addEventListener("click", function (event) {
-      event.stopPropagation();
-    });
-    fold.addEventListener("click", function () {
-      guidePanelCollapsed = !guidePanelCollapsed;
-      renderGuidePanel();
-    });
-    rulersBox.addEventListener("change", function () {
-      if (rulersBox.checked === showRulers) return;
-      toggleRulers();
-    });
-    gridBox.addEventListener("change", function () {
-      if (gridBox.checked === showLayout) return;
-      toggleLayout();
-    });
+  (function bindCanvasFloats() {
+    var stack = document.getElementById("canvas-floats");
+    var guidesFold = document.getElementById("guides-settings-toggle");
+    var gridFold = document.getElementById("grid-settings-toggle");
+    var color = document.getElementById("guide-color");
+    var thickness = document.getElementById("guide-thickness");
+    var clear = document.getElementById("guide-clear");
+    var grid = document.getElementById("grid-settings");
+    var guideNoted = false;
+    var overlayNoted = false;
+    if (stack) {
+      stack.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+      stack.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+    }
+    if (guidesFold) {
+      guidesFold.addEventListener("click", function () {
+        guidesCollapsed = !guidesCollapsed;
+        renderGuidePanel();
+      });
+    }
+    if (gridFold) {
+      gridFold.addEventListener("click", function () {
+        gridCollapsed = !gridCollapsed;
+        renderGuidePanel();
+      });
+    }
+    function editGuide(apply) {
+      var frame = currentSettingsFrame();
+      if (!frame) return;
+      if (!guideNoted) {
+        remember();
+        guideNoted = true;
+      }
+      ensureCanvasChrome(frame);
+      apply(frame);
+      applyGuideStyle(frame);
+    }
+    if (color) {
+      color.addEventListener("input", function () {
+        if (!/^#[0-9a-fA-F]{6}$/.test(color.value)) return;
+        editGuide(function (frame) { frame.guideStyle.color = color.value.toLowerCase(); });
+      });
+      color.addEventListener("change", function () { guideNoted = false; });
+    }
+    if (thickness) {
+      thickness.addEventListener("input", function () {
+        var next = parseInt(thickness.value, 10);
+        if (!(next >= 1 && next <= 12)) return;
+        editGuide(function (frame) { frame.guideStyle.thickness = next; });
+      });
+      thickness.addEventListener("change", function () {
+        guideNoted = false;
+        var frame = currentSettingsFrame();
+        if (!frame) return;
+        var next = parseInt(thickness.value, 10);
+        if (!(next >= 1 && next <= 12)) {
+          ensureCanvasChrome(frame);
+          thickness.value = String(frame.guideStyle.thickness);
+        }
+      });
+    }
+    if (clear) {
+      clear.addEventListener("click", function () {
+        var frame = currentSettingsFrame();
+        if (!frame) return;
+        if (!frame.guides || !frame.guides.length) {
+          statusNote = "На форме нет направляющих";
+          renderStatus();
+          return;
+        }
+        remember();
+        frame.guides = [];
+        if (selectedGuide && selectedGuide.frameId === frame.id) selectedGuide = null;
+        statusNote = "Направляющие сняты с формы";
+        render();
+      });
+    }
+    function applyOverlayField(field) {
+      var card = field.closest("[data-overlay]");
+      var frame = currentSettingsFrame();
+      if (!card || !frame) return;
+      var overlay = findOverlay(frame, card.getAttribute("data-overlay"));
+      if (!overlay) return;
+      var kind = field.getAttribute("data-overlay-field");
+      if (kind === "count") {
+        var next = parseInt(field.value, 10);
+        if (!(next >= 1 && next <= 12)) return;
+        overlay.count = next;
+      } else if (kind === "color") {
+        if (/^#[0-9a-fA-F]{6}$/.test(field.value)) overlay.color = field.value.toLowerCase();
+      } else if (kind === "transparency") {
+        var amount = parseInt(field.value, 10);
+        if (!(amount >= 0 && amount <= 100)) return;
+        overlay.transparency = amount;
+        var label = card.querySelector(".float-opacity-value");
+        if (label) label.textContent = amount + "%";
+      } else if (kind === "direction") {
+        overlay.direction = field.value === "rows" ? "rows" : "columns";
+        if (overlay.direction === "rows" && (overlay.align === "left" || overlay.align === "right")) overlay.align = "top";
+        if (overlay.direction === "columns" && (overlay.align === "top" || overlay.align === "bottom")) overlay.align = "left";
+      } else if (kind === "align") overlay.align = field.value;
+      normalizeOverlay(overlay);
+      repaintFrameChrome(frame);
+    }
+    if (grid) {
+      grid.addEventListener("input", function (event) {
+        var field = event.target.closest("[data-overlay-field]");
+        if (!field) return;
+        var frame = currentSettingsFrame();
+        if (!frame) return;
+        if (!overlayNoted) {
+          remember();
+          overlayNoted = true;
+        }
+        applyOverlayField(field);
+      });
+      grid.addEventListener("change", function (event) {
+        var field = event.target.closest("[data-overlay-field]");
+        if (!field) return;
+        if (!overlayNoted) remember();
+        overlayNoted = false;
+        applyOverlayField(field);
+        if (field.getAttribute("data-overlay-field") === "direction") {
+          gridBodyKey = "";
+          render();
+        }
+      });
+      grid.addEventListener("click", function (event) {
+        var remove = event.target.closest("[data-overlay-delete]");
+        var frame = currentSettingsFrame();
+        if (!frame) return;
+        if (remove) {
+          var id = remove.getAttribute("data-overlay-delete");
+          if (!findOverlay(frame, id)) return;
+          remember();
+          frame.gridOverlays = frame.gridOverlays.filter(function (overlay) { return overlay.id !== id; });
+          gridBodyKey = "";
+          render();
+          return;
+        }
+        if (!event.target.closest("#overlay-add")) return;
+        remember();
+        ensureCanvasChrome(frame);
+        var serial = nextSerial;
+        nextSerial += 1;
+        frame.gridOverlays.push(normalizeOverlay({
+          id: "ov-" + serial,
+          direction: "columns",
+          count: 3,
+          color: "#2e7d32",
+          transparency: 55,
+          align: "left"
+        }));
+        gridBodyKey = "";
+        render();
+      });
+    }
   })();
 
   var tabId = "tab-" + Math.random().toString(36).slice(2, 8);
