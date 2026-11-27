@@ -2533,14 +2533,30 @@
   }
 
   function addEdgeGuides(guides, moving, boxes) {
+    var xEdges = [
+      { edge: "x", value: moving.x },
+      { edge: "r", value: moving.r },
+      { edge: "cx", value: moving.cx }
+    ];
+    var yEdges = [
+      { edge: "y", value: moving.y },
+      { edge: "b", value: moving.b },
+      { edge: "cy", value: moving.cy }
+    ];
     boxes.forEach(function (box) {
       var target = { id: box.id, parentBox: !!box.parentBox, frame: !!box.frame, moving: false };
-      if (Math.abs(moving.x - box.x) <= 0.51) addEdge(guides, "x", "x", moving.x, target);
-      if (Math.abs(moving.r - box.r) <= 0.51) addEdge(guides, "x", "r", moving.r, target);
-      if (Math.abs(moving.cx - box.cx) <= 0.51) addEdge(guides, "x", "cx", moving.cx, target);
-      if (Math.abs(moving.y - box.y) <= 0.51) addEdge(guides, "y", "y", moving.y, target);
-      if (Math.abs(moving.b - box.b) <= 0.51) addEdge(guides, "y", "b", moving.b, target);
-      if (Math.abs(moving.cy - box.cy) <= 0.51) addEdge(guides, "y", "cy", moving.cy, target);
+      var xPoints = [box.x, box.r, box.cx];
+      var yPoints = [box.y, box.b, box.cy];
+      xEdges.forEach(function (edge) {
+        xPoints.forEach(function (point) {
+          if (Math.abs(edge.value - point) <= 0.51) addEdge(guides, "x", edge.edge, edge.value, target);
+        });
+      });
+      yEdges.forEach(function (edge) {
+        yPoints.forEach(function (point) {
+          if (Math.abs(edge.value - point) <= 0.51) addEdge(guides, "y", edge.edge, edge.value, target);
+        });
+      });
     });
   }
 
