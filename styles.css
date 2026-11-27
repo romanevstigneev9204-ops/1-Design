@@ -438,6 +438,20 @@ body.is-resizing-left {
   padding: 0 10px;
 }
 
+.toolbar-icon {
+  width: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toolbar-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
 .panel-layers {
   flex: 1 1 auto;
   min-height: 0;
