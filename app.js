@@ -371,6 +371,7 @@
       selectedIds = kept;
       if (kept.indexOf(selectedId) < 0) selectedId = kept[kept.length - 1];
     }
+    frameCamera();
     render();
   }
 
@@ -388,6 +389,7 @@
       var next = pages[Math.min(index, pages.length - 1)];
       currentPageId = next.id;
       focusSelection(next.frames.length ? next.frames[0].id : null);
+      frameCamera();
     }
     render();
   }
@@ -442,6 +444,7 @@
     pages.push(page);
     currentPageId = page.id;
     focusSelection(page.frames[0].id);
+    frameCamera();
     render();
   }
 
@@ -693,8 +696,13 @@
     if (altHeld) renderMeasures();
   }
 
-  var panX = -5000;
-  var panY = -5000;
+  var panX = -((-50) - CANVAS_MIN) * zoom;
+  var panY = -((-50) - CANVAS_MIN) * zoom;
+
+  function frameCamera() {
+    panX = -((-50) - CANVAS_MIN) * zoom;
+    panY = -((-50) - CANVAS_MIN) * zoom;
+  }
 
   function clampPan() {
     var width = viewport.clientWidth;
