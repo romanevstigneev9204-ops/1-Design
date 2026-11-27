@@ -3313,16 +3313,19 @@
 
   function normalizeOverlay(overlay) {
     if (!overlay) return overlay;
-    overlay.direction = overlay.direction === "rows" ? "rows" : "columns";
+    if (overlay.direction === "rows" || overlay.direction === "grid") overlay.direction = overlay.direction;
+    else overlay.direction = "columns";
     var count = parseInt(overlay.count, 10);
     overlay.count = count >= 1 && count <= 12 ? count : 4;
+    var cell = parseInt(overlay.size, 10);
+    overlay.size = cell >= 1 && cell <= 400 ? cell : 32;
     if (!/^#[0-9a-fA-F]{6}$/.test(String(overlay.color || ""))) overlay.color = overlay.direction === "rows" ? "#c44747" : "#1f4b99";
     else overlay.color = String(overlay.color).toLowerCase();
     var transparency = parseInt(overlay.transparency, 10);
     overlay.transparency = transparency >= 0 && transparency <= 100 ? transparency : 55;
     if (overlay.direction === "columns") {
       if (overlay.align !== "left" && overlay.align !== "right" && overlay.align !== "center") overlay.align = "left";
-    } else if (overlay.align !== "top" && overlay.align !== "bottom" && overlay.align !== "center") overlay.align = "top";
+    } else if (overlay.direction === "rows" && overlay.align !== "top" && overlay.align !== "bottom" && overlay.align !== "center") overlay.align = "top";
     return overlay;
   }
 
@@ -3413,6 +3416,9 @@
     var width = Math.max(1, (frame.width || 0) - 2);
     var height = Math.max(1, (frame.height || 0) - 28);
     var marks = frame.gridOverlays.map(function (overlay) {
+      if (overlay.direction === "grid") {
+        return '<span class="layout-grid" style="background-image:linear-gradient(to right,' + overlay.color + " 1px,transparent 1px),linear-gradient(to bottom," + overlay.color + " 1px,transparent 1px);background-size:" + overlay.size + "px " + overlay.size + 'px"></span>';
+      }
       var vertical = overlay.direction === "columns";
       var placed = bandLayout(vertical ? width : height, overlay.count, overlay.align);
       var color = colorWithAlpha(overlay.color, overlay.transparency);
@@ -3662,11 +3668,13 @@
       }
       if (!card) return;
       var count = card.querySelector('[data-overlay-field="count"]');
+      var size = card.querySelector('[data-overlay-field="size"]');
       var color = card.querySelector('[data-overlay-field="color"]');
       var transparency = card.querySelector('[data-overlay-field="transparency"]');
       var align = card.querySelector('[data-overlay-field="align"]');
       var value = card.querySelector(".float-opacity-value");
       if (count && document.activeElement !== count) count.value = String(overlay.count);
+      if (size && document.activeElement !== size) size.value = String(overlay.size);
       if (color && document.activeElement !== color) color.value = overlay.color;
       if (transparency && document.activeElement !== transparency) transparency.value = String(overlay.transparency);
       if (align && document.activeElement !== align) align.value = overlay.align;
@@ -3690,22 +3698,31 @@
     }
     var html = frame.gridOverlays.map(function (overlay, index) {
       var countLabel = overlay.direction === "rows" ? "Строк" : "Столбцов";
-      return '<section class="overlay-card" data-overlay="' + escapeHtml(overlay.id) + '">' +
-        '<div class="overlay-card-head"><span>Наложение ' + (index + 1) + '</span>' +
-        '<button type="button" class="toolbar-button overlay-delete" data-overlay-delete="' + escapeHtml(overlay.id) + '">Удалить</button></div>' +
-        '<div class="float-row"><label for="ov-dir-' + index + '">Направление</label>' +
+      var directionRow = '<div class="float-row"><label for="ov-dir-' + index + '">Направление</label>' +
         '<select id="ov-dir-' + index + '" class="title-input" data-overlay-field="direction">' +
-        '<option value="columns"' + (overlay.direction === "columns" ? " selected" : "") + '>Столбцы</option>' +
-        '<option value="rows"' + (overlay.direction === "rows" ? " selected" : "") + ">Строки</option></select></div>" +
-        '<div class="float-row"><label for="ov-count-' + index + '">' + countLabel + "</label>" +
-        '<input id="ov-count-' + index + '" class="title-input" type="number" min="1" max="12" step="1" data-overlay-field="count" value="' + overlay.count + '"></div>' +
-        '<div class="float-row"><label for="ov-color-' + index + '">Цвет</label>' +
-        '<input id="ov-color-' + index + '" class="float-color" type="color" data-overlay-field="color" value="' + overlay.color + '"></div>' +
-        '<div class="float-row"><label for="ov-opacity-' + index + '">Прозрачность</label>' +
-        '<span class="float-opacity"><input id="ov-opacity-' + index + '" type="range" min="0" max="100" step="1" data-overlay-field="transparency" value="' + overlay.transparency + '">' +
-        '<span class="float-opacity-value">' + overlay.transparency + "%</span></span></div>" +
-        '<div class="float-row"><label for="ov-align-' + index + '">Выравнивание</label>' +
-        '<select id="ov-align-' + index + '" class="title-input" data-overlay-field="align">' + overlayOptions(overlay.direction, overlay.align) + "</select></div>" +
+        '<option value="columns"' + (overlay.direction === "columns" ? " selected" : "") + ">Столбцы</option>" +
+        '<option value="rows"' + (overlay.direction === "rows" ? " selected" : "") + ">Строки</option>" +
+        '<option value="grid"' + (overlay.direction === "grid" ? " selected" : "") + ">Сетка</option></select></div>";
+      var fields = overlay.direction === "grid"
+        ? directionRow +
+          '<div class="float-row"><label for="ov-size-' + index + '">Размер клетки</label>' +
+          '<input id="ov-size-' + index + '" class="title-input" type="number" min="1" max="400" step="1" data-overlay-field="size" value="' + overlay.size + '"></div>' +
+          '<div class="float-row"><label for="ov-color-' + index + '">Цвет</label>' +
+          '<input id="ov-color-' + index + '" class="float-color" type="color" data-overlay-field="color" value="' + overlay.color + '"></div>'
+        : directionRow +
+          '<div class="float-row"><label for="ov-count-' + index + '">' + countLabel + "</label>" +
+          '<input id="ov-count-' + index + '" class="title-input" type="number" min="1" max="12" step="1" data-overlay-field="count" value="' + overlay.count + '"></div>' +
+          '<div class="float-row"><label for="ov-color-' + index + '">Цвет</label>' +
+          '<input id="ov-color-' + index + '" class="float-color" type="color" data-overlay-field="color" value="' + overlay.color + '"></div>' +
+          '<div class="float-row"><label for="ov-opacity-' + index + '">Прозрачность</label>' +
+          '<span class="float-opacity"><input id="ov-opacity-' + index + '" type="range" min="0" max="100" step="1" data-overlay-field="transparency" value="' + overlay.transparency + '">' +
+          '<span class="float-opacity-value">' + overlay.transparency + "%</span></span></div>" +
+          '<div class="float-row"><label for="ov-align-' + index + '">Выравнивание</label>' +
+          '<select id="ov-align-' + index + '" class="title-input" data-overlay-field="align">' + overlayOptions(overlay.direction, overlay.align) + "</select></div>";
+      return '<section class="overlay-card" data-overlay="' + escapeHtml(overlay.id) + '">' +
+        '<div class="overlay-card-head"><span>Наложение ' + (index + 1) + "</span>" +
+        '<button type="button" class="toolbar-button overlay-delete" data-overlay-delete="' + escapeHtml(overlay.id) + '">Удалить</button></div>' +
+        fields +
         "</section>";
     }).join("");
     if (!frame.gridOverlays.length) html = '<p class="float-note">Наложений нет</p>';
@@ -4625,6 +4642,10 @@
         var next = parseInt(field.value, 10);
         if (!(next >= 1 && next <= 12)) return;
         overlay.count = next;
+      } else if (kind === "size") {
+        var cell = parseInt(field.value, 10);
+        if (!(cell >= 1 && cell <= 400)) return;
+        overlay.size = cell;
       } else if (kind === "color") {
         if (/^#[0-9a-fA-F]{6}$/.test(field.value)) overlay.color = field.value.toLowerCase();
       } else if (kind === "transparency") {
@@ -4634,7 +4655,7 @@
         var label = card.querySelector(".float-opacity-value");
         if (label) label.textContent = amount + "%";
       } else if (kind === "direction") {
-        overlay.direction = field.value === "rows" ? "rows" : "columns";
+        overlay.direction = field.value === "rows" || field.value === "grid" ? field.value : "columns";
         if (overlay.direction === "rows" && (overlay.align === "left" || overlay.align === "right")) overlay.align = "top";
         if (overlay.direction === "columns" && (overlay.align === "top" || overlay.align === "bottom")) overlay.align = "left";
       } else if (kind === "align") overlay.align = field.value;

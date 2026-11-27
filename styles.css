@@ -2510,6 +2510,12 @@ body.is-resizing-left {
   right: 0;
 }
 
+.layout-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .canvas-section {
   position: absolute;
   z-index: 0;
