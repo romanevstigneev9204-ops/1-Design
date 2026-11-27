@@ -3775,6 +3775,60 @@
     presenceChannel.postMessage({ id: tabId, x: world.x, y: world.y });
   });
 
+  var THEME_KEY = "fesco-prototype-theme";
+
+  function themeName(value) {
+    if (value === "dark" || value === "taxi" || value === "light") return value;
+    return "light";
+  }
+
+  function applyTheme(value) {
+    var name = themeName(value);
+    if (name === "light") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", name);
+    var options = document.querySelectorAll("#theme-switch .theme-switch-option");
+    for (var i = 0; i < options.length; i += 1) {
+      var on = options[i].getAttribute("data-theme-value") === name;
+      options[i].setAttribute("aria-checked", on ? "true" : "false");
+    }
+    try {
+      localStorage.setItem(THEME_KEY, name);
+    } catch (error) {
+      /* private mode can refuse storage */
+    }
+  }
+
+  (function initThemeSwitch() {
+    var group = document.getElementById("theme-switch");
+    var saved = "light";
+    try {
+      saved = localStorage.getItem(THEME_KEY) || "light";
+    } catch (error) {
+      saved = "light";
+    }
+    applyTheme(saved);
+    if (!group) return;
+    group.addEventListener("click", function (event) {
+      var button = event.target.closest(".theme-switch-option");
+      if (!button) return;
+      applyTheme(button.getAttribute("data-theme-value"));
+    });
+    group.addEventListener("keydown", function (event) {
+      var order = ["light", "dark", "taxi"];
+      var current = document.documentElement.getAttribute("data-theme") || "light";
+      var index = order.indexOf(current);
+      if (index < 0) index = 0;
+      var next = index;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % order.length;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index + order.length - 1) % order.length;
+      else return;
+      event.preventDefault();
+      applyTheme(order[next]);
+      var chosen = group.querySelector('[data-theme-value="' + order[next] + '"]');
+      if (chosen) chosen.focus();
+    });
+  })();
+
   loadSavedFile();
 
   (function bindLeftResize() {
