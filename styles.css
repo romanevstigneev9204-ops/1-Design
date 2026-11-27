@@ -601,12 +601,13 @@ body.is-resizing-left {
   left: 50%;
   top: 50%;
   z-index: 1;
-  max-width: min(360px, 42%);
+  max-width: calc(100% - 240px);
   transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-.form-title,
-.form-title-input {
+.form-title {
+  margin: 0;
   width: 100%;
   border: 0;
   background: transparent;
@@ -614,32 +615,9 @@ body.is-resizing-left {
   font: inherit;
   font-weight: 600;
   text-align: center;
-}
-
-.form-title {
   display: block;
   padding: 4px 10px;
-  border-radius: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: text;
-}
-
-.form-title:hover {
-  background: var(--hover);
-}
-
-.form-title-input {
-  padding: 3px 10px;
-  border: 1px solid var(--focus);
-  border-radius: 6px;
-  outline: none;
-}
-
-.form-title-input[hidden],
-.form-title[hidden] {
-  display: none;
 }
 
 .toolbar-edge {

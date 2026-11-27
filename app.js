@@ -1942,69 +1942,12 @@
     return [page].concat(list);
   }
 
-  function currentForm() {
-    var frame = frameContaining(selectedId);
-    if (frame) return frame;
-    var page = currentPage();
-    return page.frames[0] || null;
-  }
+  var CANVAS_CAPTION = "1С:Проектирование интерфейсов";
 
   function renderFormTitle() {
-    var button = document.getElementById("form-title");
-    var input = document.getElementById("form-title-input");
-    if (!button || !input) return;
-    if (document.activeElement === input) return;
-    var frame = currentForm();
-    button.hidden = false;
-    input.hidden = true;
-    if (!frame) {
-      button.textContent = currentPage().title || "Новая форма";
-      button.disabled = true;
-      return;
-    }
-    button.disabled = false;
-    button.textContent = shownTitle(frame);
-    button.setAttribute("data-frame", frame.id);
-  }
-
-  function closeFormTitleEditor() {
-    var button = document.getElementById("form-title");
-    var input = document.getElementById("form-title-input");
-    if (!button || !input) return;
-    input.hidden = true;
-    button.hidden = false;
-  }
-
-  function beginFormTitle() {
-    var frame = currentForm();
-    var button = document.getElementById("form-title");
-    var input = document.getElementById("form-title-input");
-    if (!frame || !button || !input) return;
-    input.value = frame.title || "";
-    input.setAttribute("data-frame", frame.id);
-    button.hidden = true;
-    input.hidden = false;
-    input.focus();
-    input.select();
-  }
-
-  function commitFormTitle() {
-    var input = document.getElementById("form-title-input");
-    var frame = input ? findNode(input.getAttribute("data-frame")) : null;
-    var value = input ? input.value.trim() : "";
-    closeFormTitleEditor();
-    if (!frame || !value || value === frame.title) {
-      renderFormTitle();
-      return;
-    }
-    remember();
-    frame.title = value;
-    render();
-  }
-
-  function cancelFormTitle() {
-    closeFormTitleEditor();
-    renderFormTitle();
+    var title = document.getElementById("form-title");
+    if (!title) return;
+    title.textContent = CANVAS_CAPTION;
   }
 
   function siblingsOf(node) {
@@ -3234,23 +3177,6 @@
     deleteSelectedObject();
   });
 
-  var formTitleCommit = false;
-  document.getElementById("form-title").addEventListener("click", beginFormTitle);
-  document.getElementById("form-title-input").addEventListener("keydown", function (event) {
-    if (event.key !== "Enter" && event.key !== "Escape") return;
-    event.preventDefault();
-    event.stopPropagation();
-    formTitleCommit = true;
-    if (event.key === "Enter") commitFormTitle();
-    else cancelFormTitle();
-  });
-  document.getElementById("form-title-input").addEventListener("blur", function () {
-    if (formTitleCommit) {
-      formTitleCommit = false;
-      return;
-    }
-    if (!document.getElementById("form-title-input").hidden) cancelFormTitle();
-  });
   document.getElementById("undo").addEventListener("click", undo);
   document.getElementById("redo").addEventListener("click", redo);
   updateHistoryButtons();
