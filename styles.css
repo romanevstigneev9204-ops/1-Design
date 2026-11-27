@@ -1133,6 +1133,10 @@ body.is-resizing-left {
   outline-offset: 1px;
 }
 
+.title-input[readonly] {
+  cursor: default;
+}
+
 .control {
   border-radius: 4px;
   cursor: pointer;

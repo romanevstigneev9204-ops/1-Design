@@ -115,15 +115,28 @@
     return { x: x, y: 0 };
   }
 
+  var CANVAS_CAPTION = "1С:Проектирование интерфейсов";
+
+  function stockFormTitle(title) {
+    return title === "Новая форма" || /^Новая форма \d+$/.test(String(title || ""));
+  }
+
+  function settleFormTitles(list) {
+    (list || []).forEach(function (page) {
+      (page.frames || []).forEach(function (frame) {
+        if (frame && frame.type === "frame" && stockFormTitle(frame.title)) frame.title = CANVAS_CAPTION;
+      });
+    });
+  }
+
   function createFrame(page) {
     frameCount += 1;
-    var index = page.frames.length + 1;
     var origin = nextFrameOrigin(page);
     return {
       id: "frame-" + frameCount,
       type: "frame",
       name: "Форма" + frameCount,
-      title: index === 1 ? "Новая форма" : "Новая форма " + index,
+      title: CANVAS_CAPTION,
       view: "Управляемая форма",
       x: origin.x,
       y: origin.y,
@@ -508,6 +521,7 @@
     pageCount = state.pageCount;
     fragments = state.fragments || [];
     dropSections(pages);
+    settleFormTitles(pages);
     historyMute = false;
     render();
     updateHistoryButtons();
@@ -1388,7 +1402,9 @@
       escapeHtml(titleField.mixed ? "" : titleField.value) +
       '" placeholder="' +
       (titleField.mixed ? "Смешано" : "") +
-      '">' +
+      '"' +
+      (nodes.every(function (item) { return item.type === "frame"; }) ? " readonly" : "") +
+      ">" +
       "</dd></div>" +
       coordFields(nodes) +
       '<div class="property-row"><dt>Вид</dt><dd>' +
@@ -1398,20 +1414,23 @@
       "</dl>" +
       laterPropertyExtra(nodes);
 
-    var titleNoted = false;
-    document.getElementById("prop-title").addEventListener("input", function (event) {
-      if (!titleNoted) {
-        remember();
-        titleNoted = true;
-      }
-      nodes.forEach(function (item) {
-        item.title = event.target.value;
-        if (item.fragmentRole === "instance") item.overrideTitle = true;
-        if (item.fragmentRole === "master") syncFragmentField(item, "title");
-        paintTitles(item);
+    var titleInput = document.getElementById("prop-title");
+    if (titleInput && !titleInput.readOnly) {
+      var titleNoted = false;
+      titleInput.addEventListener("input", function (event) {
+        if (!titleNoted) {
+          remember();
+          titleNoted = true;
+        }
+        nodes.forEach(function (item) {
+          item.title = event.target.value;
+          if (item.fragmentRole === "instance") item.overrideTitle = true;
+          if (item.fragmentRole === "master") syncFragmentField(item, "title");
+          paintTitles(item);
+        });
+        syncDocName();
       });
-      syncDocName();
-    });
+    }
     bindCoords(nodes);
     bindSize(nodes);
     bindLaterProperties(nodes);
@@ -1941,8 +1960,6 @@
     if (!page) page = currentPage();
     return [page].concat(list);
   }
-
-  var CANVAS_CAPTION = "1С:Проектирование интерфейсов";
 
   function renderFormTitle() {
     var title = document.getElementById("form-title");
@@ -3645,6 +3662,7 @@
       selectedIds = selectedId ? [selectedId] : [];
     }
     dropSections(pages);
+    settleFormTitles(pages);
     scheduleSave();
   }
 
