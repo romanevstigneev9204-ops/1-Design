@@ -2380,6 +2380,16 @@
     return { w: Math.round(width), h: Math.round(height) };
   }
 
+  function keepLaidOutSize(node) {
+    if (!node || node.type === "frame") return;
+    var size = nodeSize(node);
+    if (typeof node.width !== "number") node.width = size.w;
+    if (typeof node.height !== "number") node.height = size.h;
+    if (usesCharWidth(node) && typeof node.widthChars !== "number") {
+      node.widthChars = Math.max(1, Math.round(size.w / CHAR_PX));
+    }
+  }
+
   function metricInput(id, label, field) {
     return (
       '<label class="metric-field"><span>' +
@@ -5179,18 +5189,17 @@
     if (nodes.length < 2) return "vertical";
     var minX = Infinity;
     var minY = Infinity;
-    var maxR = -Infinity;
-    var maxB = -Infinity;
+    var maxX = -Infinity;
+    var maxY = -Infinity;
     nodes.forEach(function (node) {
-      var size = nodeSize(node);
       var x = node.x || 0;
       var y = node.y || 0;
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
-      maxR = Math.max(maxR, x + size.w);
-      maxB = Math.max(maxB, y + size.h);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
     });
-    return maxR - minX > (maxB - minY) * 1.15 ? "horizontal" : "vertical";
+    return maxX - minX > (maxY - minY) * 1.15 ? "horizontal" : "vertical";
   }
 
   function groupSelection() {
@@ -5219,6 +5228,7 @@
     var maxR = 0;
     var maxB = 0;
     nodes.forEach(function (node) {
+      keepLaidOutSize(node);
       var size = nodeSize(node);
       minX = Math.min(minX, node.x || 0);
       minY = Math.min(minY, node.y || 0);

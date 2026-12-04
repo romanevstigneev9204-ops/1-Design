@@ -1160,15 +1160,20 @@ body.is-resizing-left {
 
 .field-row {
   display: grid;
-  grid-template-columns: minmax(108px, 36%) minmax(0, 1fr);
+  grid-template-columns: minmax(108px, 36%) minmax(48px, 1fr);
   gap: 8px;
   align-items: center;
   width: 100%;
   padding: 2px;
 }
 
+.control-field:not(.is-sized) > .field-row {
+  min-width: 260px;
+}
+
 .fake-input {
   height: 28px;
+  min-width: 48px;
   border: 1px solid #c5cad3;
   border-radius: 2px;
   background: #fff;
@@ -1275,9 +1280,11 @@ body.is-resizing-left {
 .control-children {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 8px;
   min-width: min-content;
   min-height: min-content;
+  width: 100%;
 }
 
 .control-children-row,
@@ -1286,27 +1293,39 @@ body.is-resizing-left {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: flex-start;
+  width: max-content;
   min-width: max-content;
 }
 
-.control-children-row > .control {
+.control-children-row > .control,
+.control-children[data-grouping="horizontal"] > .control {
   flex: 0 0 auto;
   width: max-content;
   max-width: none;
 }
 
-.control-children-row > .control.is-fill-h {
+.control-children-row > .control.is-fill-h,
+.control-children[data-grouping="horizontal"] > .control.is-fill-h {
   flex: 1 1 auto;
   width: auto;
   max-width: none;
 }
 
-.control-children-row > .control .field-row {
-  width: max-content;
+.control-children-row > .control .field-row,
+.control-children[data-grouping="horizontal"] > .control .field-row {
+  width: 100%;
+}
+
+.control-children > .control-field:not(.is-sized):not(.is-fill-h) {
+  width: 260px;
+  min-width: 260px;
+  max-width: none;
 }
 
 .control-group:not(.is-fill-h) {
+  width: max-content;
   min-width: max-content;
+  max-width: none;
 }
 
 .fake-table {
@@ -2071,7 +2090,31 @@ body.is-resizing-left {
   left: auto;
   top: auto;
   width: auto;
-  max-width: 100%;
+  max-width: none;
+}
+
+.control.is-flow.control-field:not(.is-sized):not(.is-fill-h) {
+  width: 260px;
+  min-width: 260px;
+}
+
+.control-children-row > .control.is-flow,
+.control-children[data-grouping="horizontal"] > .control.is-flow {
+  width: max-content;
+  max-width: none;
+}
+
+.control-children-row > .control.is-flow.control-field:not(.is-sized):not(.is-fill-h),
+.control-children[data-grouping="horizontal"] > .control.is-flow.control-field:not(.is-sized):not(.is-fill-h) {
+  width: 260px;
+  min-width: 260px;
+}
+
+.control-children-row > .control.is-flow.is-fill-h,
+.control-children[data-grouping="horizontal"] > .control.is-flow.is-fill-h {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
 }
 
 .control.is-fill-h {
@@ -2107,7 +2150,8 @@ body.is-resizing-left {
 
 .form-sheet-body > .control-group:not(.is-fill-h) {
   width: max-content;
-  max-width: calc(100% - 16px);
+  min-width: max-content;
+  max-width: none;
 }
 
 .control-group.is-display-none {
@@ -2223,7 +2267,7 @@ body.is-resizing-left {
 
 .control-group.is-through .field-row,
 .control-children.is-through .field-row {
-  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-columns: 140px minmax(48px, 1fr);
 }
 
 .fake-input.is-multi {
