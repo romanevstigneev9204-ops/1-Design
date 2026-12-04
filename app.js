@@ -209,6 +209,7 @@
   var dupLink = null;
   var spaceHold = null;
   var layerQuery = "";
+  var layerFold = {};
   var menuPoint = null;
   var propHist = false;
   var nextSerial = 1;
@@ -218,6 +219,14 @@
   var scaler = document.getElementById("canvas-scaler");
   var stage = document.getElementById("canvas-stage");
   var layerTree = document.getElementById("layer-tree");
+  var layerSearch = document.getElementById("layer-search");
+  if (layerSearch) {
+    layerSearch.addEventListener("input", function () {
+      layerQuery = layerSearch.value;
+      renderLayers();
+      markSelection();
+    });
+  }
   var pageList = document.getElementById("page-list");
   var propertiesMount = document.getElementById("properties-mount");
   var statusCanvas = document.getElementById("status-canvas");
@@ -255,8 +264,19 @@
       if (linked) followLink(findNode(linked.getAttribute("data-id")));
       return;
     }
-    if (canvasTool === "hand") return;
+    if (canvasTool === "hand" || canvasTool === "zoom") return;
     if (event.target.closest(".resize-handle")) return;
+    var toggle = event.target.closest("[data-toggle-group]");
+    if (toggle) {
+      var group = findNode(toggle.getAttribute("data-toggle-group"));
+      if (group) {
+        remember();
+        if (group.behavior === "popup") group.open = group.open !== true ? true : false;
+        else group.open = group.open === false;
+        render();
+      }
+      return;
+    }
     var node = event.target.closest("[data-id]");
     if (node && viewport.contains(node)) {
       select(node.getAttribute("data-id"), event.shiftKey ? "toggle" : "replace");
@@ -299,13 +319,49 @@
       skipLayerClick = false;
       return;
     }
+    var fold = event.target.closest("[data-layer-fold]");
+    if (fold) {
+      var foldId = fold.getAttribute("data-layer-fold");
+      layerFold[foldId] = !layerFold[foldId];
+      renderLayers();
+      markSelection();
+      return;
+    }
+    var eye = event.target.closest("[data-layer-eye]");
+    if (eye) {
+      var eyeNode = findNode(eye.getAttribute("data-layer-eye"));
+      if (!eyeNode) return;
+      remember();
+      eyeNode.visible = eyeNode.visible === false;
+      render();
+      return;
+    }
+    var lock = event.target.closest("[data-layer-lock]");
+    if (lock) {
+      var lockNode = findNode(lock.getAttribute("data-layer-lock"));
+      if (!lockNode) return;
+      remember();
+      lockNode.locked = !lockNode.locked;
+      render();
+      return;
+    }
     var row = event.target.closest(".layer-item");
     if (!row) return;
     select(row.getAttribute("data-id"), event.shiftKey ? "toggle" : "replace");
   });
 
+  layerTree.addEventListener("dblclick", function (event) {
+    if (event.target.closest("[data-layer-fold], [data-layer-eye], [data-layer-lock]")) return;
+    var row = event.target.closest(".layer-item");
+    if (!row) return;
+    var node = findNode(row.getAttribute("data-id"));
+    var title = row.querySelector(".layer-title") || row;
+    if (node) startInlineEdit(node, "name", title);
+  });
+
   layerTree.addEventListener("pointerdown", function (event) {
     if (event.button !== 0 || previewOn) return;
+    if (event.target.closest("[data-layer-fold], [data-layer-eye], [data-layer-lock]")) return;
     var row = event.target.closest(".layer-item");
     if (!row || !layerTree.contains(row)) return;
     var id = row.getAttribute("data-id");
@@ -532,6 +588,110 @@
     return !!(parent && parent.type !== "frame" && FLOW_TYPES[parent.type]);
   }
 
+  function groupingOf(node) {
+    if (!node) return "vertical";
+    if (node.grouping === "horizontal" || node.grouping === "cell" || node.grouping === "vertical") return node.grouping;
+    if (node.type === "commands" || node.type === "buttonGroup") return "horizontal";
+    return "vertical";
+  }
+
+  function defaultGrouping(type) {
+    return type === "commands" || type === "buttonGroup" ? "horizontal" : "vertical";
+  }
+
+  function isLocked(node) {
+    if (!node) return false;
+    if (node.locked) return true;
+    if (node.type === "frame") return false;
+    var cur = parentOfNode(node.id);
+    while (cur && !cur.frames) {
+      if (cur.type === "frame") return false;
+      if (cur.locked) return true;
+      cur = parentOfNode(cur.id);
+    }
+    return false;
+  }
+
+  function identValid(name) {
+    return /^[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*$/.test(String(name || ""));
+  }
+
+  function nameTaken(node, name) {
+    var frame = node && node.type === "frame" ? node : frameContaining(node && node.id);
+    if (!frame) return false;
+    var found = false;
+    function walk(item) {
+      if (!item) return;
+      if (item.id !== node.id && item.name === name) found = true;
+      (item.children || []).forEach(walk);
+    }
+    walk(frame);
+    return found;
+  }
+
+  function applyElementName(node, value) {
+    var name = String(value || "").trim();
+    if (!identValid(name)) return "Имя: буква или «_», далее буквы, цифры и «_»";
+    if (nameTaken(node, name)) return "Имя «" + name + "» уже есть на форме";
+    node.name = name;
+    return null;
+  }
+
+  function childrenAlignClass(node) {
+    var grouping = groupingOf(node);
+    var cls = "";
+    var h = node.hAlign || "left";
+    var v = node.vAlign || "top";
+    var main = grouping === "horizontal" ? h : v;
+    var cross = grouping === "horizontal" ? v : h;
+    if (node.mainAlign === "between") cls += " is-main-between";
+    else if (main === "center" || main === "middle") cls += " is-main-center";
+    else if (main === "right" || main === "bottom" || main === "end") cls += " is-main-end";
+    if (cross === "center" || cross === "middle") cls += " is-cross-center";
+    else if (cross === "right" || cross === "bottom" || cross === "end") cls += " is-cross-end";
+    if (node.throughAlign === "use") cls += " is-through";
+    return cls;
+  }
+
+  function groupClass(node) {
+    var cls = "control-group";
+    var display = node.display || "normal";
+    if (display === "none") cls += " is-display-none";
+    else if (display === "weak") cls += " is-display-weak";
+    else if (display === "strong") cls += " is-display-strong";
+    if (node.throughAlign === "use") cls += " is-through";
+    if (node.behavior === "collapsible" && node.open === false) cls += " is-collapsed-group";
+    if (node.behavior === "popup" && node.open !== true) cls += " is-collapsed-group";
+    return cls;
+  }
+
+  function groupHeadHtml(node) {
+    var showTitle = node.showTitle !== false && node.display !== "none";
+    var toggle = "";
+    if (node.behavior === "collapsible" || node.behavior === "popup") {
+      var closed = node.behavior === "popup" ? node.open !== true : node.open === false;
+      toggle =
+        '<button type="button" class="group-toggle" data-toggle-group="' +
+        node.id +
+        '" aria-expanded="' +
+        (closed ? "false" : "true") +
+        '" aria-label="' +
+        (closed ? "Развернуть группу" : "Свернуть группу") +
+        '">' +
+        (closed ? "▸" : "▾") +
+        "</button>";
+    }
+    if (!showTitle && !toggle) return "";
+    return '<div class="group-head">' + toggle + (showTitle ? titleHtml(node) : "") + "</div>";
+  }
+
+  function groupCollapsed(node) {
+    if (!node) return false;
+    if (node.behavior === "collapsible") return node.open === false;
+    if (node.behavior === "popup") return node.open !== true;
+    return false;
+  }
+
   function usesCharWidth(node) {
     return !!(node && node.type === "input");
   }
@@ -605,7 +765,8 @@
   }
 
   function rowDirection(parent) {
-    return !!(parent && (parent.type === "commands" || parent.type === "buttonGroup"));
+    if (parent && parent.type === "pages") return parent.pagesDisplay !== "left" && parent.pagesDisplay !== "right";
+    return groupingOf(parent) === "horizontal";
   }
 
   function visibleKids(parent, ignoreIds) {
@@ -825,6 +986,7 @@
       return;
     }
     var movable = nodes.filter(function (node) {
+      if (isLocked(node)) return false;
       return node.type === "frame" || !isFlowChild(node);
     });
     if (!movable.length) return;
@@ -1245,6 +1407,8 @@
     canvas.classList.toggle("is-armed", !!armedType);
     canvas.classList.toggle("is-hand", canvasTool === "hand" && !armedType);
     canvas.classList.toggle("is-cursor", canvasTool === "cursor" && !armedType);
+    canvas.classList.toggle("is-zoom", canvasTool === "zoom" && !armedType);
+    canvas.classList.toggle("is-zoom-out", canvasTool === "zoom" && !armedType && altHeld);
   }
 
   function releaseSpaceHand() {
@@ -1352,6 +1516,22 @@
     if (typeof width === "number") element.width = width;
     if (typeof height === "number") element.height = height;
     if (type === "input" && typeof width === "number") element.widthChars = Math.max(1, Math.round(width / CHAR_PX));
+    if (FLOW_TYPES[type] || CONTAINERS[type]) {
+      element.grouping = defaultGrouping(type);
+      element.childGap = 8;
+      element.stretchH = "auto";
+      element.stretchV = "auto";
+    }
+    if (type === "group") {
+      element.display = "normal";
+      element.behavior = "usual";
+      element.showTitle = true;
+    }
+    if (type === "checkbox") element.checkKind = "auto";
+    if (type === "radio") element.radioKind = "auto";
+    if (type === "input") element.multiline = false;
+    if (type === "table") element.tableDisplay = "list";
+    if (type === "pages") element.pagesDisplay = "top";
     nextSerial += 1;
     if (!parent.children) parent.children = [];
     if (typeof index === "number" && index >= 0 && index <= parent.children.length) parent.children.splice(index, 0, element);
@@ -1361,6 +1541,15 @@
     return true;
   }
 
+  function unfoldAncestors(id) {
+    var cur = id ? findNode(id) : null;
+    while (cur && !cur.frames) {
+      layerFold[cur.id] = false;
+      if (cur.type === "frame") break;
+      cur = parentOfNode(cur.id);
+    }
+  }
+
   function select(id, mode) {
     if (!id) {
       focusSelection(null);
@@ -1368,6 +1557,7 @@
       return;
     }
     if (!findNode(id)) return;
+    unfoldAncestors(id);
     if (mode === "toggle") {
       var index = selectedIds.indexOf(id);
       if (index >= 0) selectedIds.splice(index, 1);
@@ -1428,10 +1618,16 @@
     );
   }
 
-  function childrenHtml(node, emptyText, row) {
+  function childrenHtml(node, emptyText) {
+    if (groupCollapsed(node)) return "";
     var inner = node.children.length ? renderControls(node.children) : "";
     if (!String(inner).trim()) inner = '<p class="control-empty">' + emptyText + "</p>";
-    return '<div class="control-children' + (row ? " control-children-row" : "") + '">' + inner + "</div>";
+    var grouping = groupingOf(node);
+    var cls = "control-children" + childrenAlignClass(node);
+    if (grouping === "horizontal") cls += " control-children-row";
+    if (grouping === "cell") cls += " is-cell";
+    var gap = typeof node.childGap === "number" ? node.childGap : 8;
+    return '<div class="' + cls + '" data-grouping="' + grouping + '" style="gap:' + gap + 'px">' + inner + "</div>";
   }
 
   function shell(node, className, body) {
@@ -1447,14 +1643,23 @@
     if (node.fragmentRole) flags += " is-fragment-" + node.fragmentRole;
     if (node.link) flags += " has-link";
     if (clientHides(node)) flags += " is-client-off";
+    if (isFlowChild(node)) flags += " is-flow";
+    if (isLocked(node) && node.type !== "frame") flags += " is-locked";
+    if (node.stretchH === "yes") flags += " is-fill-h";
+    if (node.stretchV === "yes") flags += " is-fill-v";
+    if (node.pagesDisplay === "left") flags += " is-pages-left";
+    if (node.pagesDisplay === "right") flags += " is-pages-right";
+    if (node.pagesDisplay === "bottom") flags += " is-pages-bottom";
+    if (node.pagesDisplay === "none") flags += " is-pages-none";
     var style = "";
-    if (typeof node.x === "number" && typeof node.y === "number") {
+    var flow = isFlowChild(node);
+    if (!flow && typeof node.x === "number" && typeof node.y === "number") {
       style = "left:" + node.x + "px;top:" + node.y + "px";
-      if (typeof node.width === "number") style += ";width:" + node.width + "px";
-      if (typeof node.height === "number") style += ";height:" + node.height + "px";
     }
-    if (node.font) style += "font-family:" + escapeHtml(node.font) + ";";
-    if (paintColor(node.color)) style += "color:" + paintColor(node.color) + ";";
+    if (node.stretchH !== "yes" && typeof node.width === "number") style += (style ? ";" : "") + "width:" + node.width + "px";
+    if (node.stretchV !== "yes" && typeof node.height === "number") style += (style ? ";" : "") + "height:" + node.height + "px";
+    if (node.font) style += (style ? ";" : "") + "font-family:" + escapeHtml(node.font);
+    if (paintColor(node.color)) style += (style ? ";" : "") + "color:" + paintColor(node.color);
     if (style) style = ' style="' + style + '"';
     var handles = node.id === selectedId && selectedIds.length === 1 ? resizeHandlesHtml() : "";
     return (
@@ -1526,14 +1731,23 @@
     var rest = renderControls(others);
     if (String(rest).trim()) body += rest;
     if (!String(body).trim()) body = '<p class="control-empty">Нет страниц</p>';
-    return shell(node, "control-pages", '<div class="tabs">' + tabs + '</div><div class="page-body">' + body + "</div>");
+    var tabsHtml = node.pagesDisplay === "none" ? "" : '<div class="tabs">' + tabs + "</div>";
+    return shell(node, "control-pages", tabsHtml + '<div class="page-body">' + body + "</div>");
   }
 
   function renderControl(node) {
     if (node.canvas === "context") return "";
     var kind = node.canvas;
     if (kind === "field") {
-      return shell(node, "control-field", '<div class="field-row">' + titleHtml(node) + '<span class="fake-input" aria-hidden="true"></span></div>');
+      return shell(
+        node,
+        "control-field",
+        '<div class="field-row">' +
+          titleHtml(node) +
+          '<span class="fake-input' +
+          (node.multiline ? " is-multi" : "") +
+          '" aria-hidden="true"></span></div>'
+      );
     }
     if (kind === "labelField") {
       return shell(
@@ -1544,16 +1758,18 @@
     }
     if (kind === "label") return shell(node, "control-text", titleHtml(node));
     if (kind === "checkbox") {
-      return shell(node, "control-check", '<span class="check-box" aria-hidden="true"></span>' + titleHtml(node));
+      var mark = "check-box";
+      if (node.checkKind === "switch") mark = "check-switch";
+      if (node.checkKind === "tumbler") mark = "check-tumbler";
+      return shell(node, "control-check", '<span class="' + mark + '" aria-hidden="true"></span>' + titleHtml(node));
     }
     if (kind === "radio") {
-      return shell(
-        node,
-        "control-radio",
-        titleHtml(node) +
-          '<div class="radio-option"><span class="radio-dot is-on" aria-hidden="true"></span><span>Вариант 1</span></div>' +
-          '<div class="radio-option"><span class="radio-dot" aria-hidden="true"></span><span>Вариант 2</span></div>'
-      );
+      var radioBody =
+        node.radioKind === "tumbler"
+          ? '<div class="tumbler-bar"><span class="is-on">Вариант 1</span><span>Вариант 2</span></div>'
+          : '<div class="radio-option"><span class="radio-dot is-on" aria-hidden="true"></span><span>Вариант 1</span></div>' +
+            '<div class="radio-option"><span class="radio-dot" aria-hidden="true"></span><span>Вариант 2</span></div>';
+      return shell(node, "control-radio", titleHtml(node) + radioBody);
     }
     if (kind === "progress") {
       return shell(node, "control-progress", titleHtml(node) + '<div class="progress" aria-hidden="true"><span class="progress-fill"></span></div>');
@@ -1572,22 +1788,23 @@
     if (kind === "commandButton") return shell(node, "control-command-button", titleHtml(node));
     if (kind === "hyperlink" || kind === "commandHyperlink") return shell(node, "control-link", titleHtml(node));
     if (kind === "table") {
-      return shell(
-        node,
-        "control-table",
-        titleHtml(node) +
-          '<div class="fake-table"><div class="table-head">Колонка</div><div></div><div></div></div>' +
-          (node.children.length ? childrenHtml(node, "", false) : "")
-      );
+      var tableLabel = node.tableDisplay === "tree" ? "Дерево" : node.tableDisplay === "hierarchical" ? "Иерархический список" : "Список";
+      var tableRows =
+        node.tableDisplay === "tree"
+          ? '<div class="table-head">' +
+            tableLabel +
+            '</div><div class="table-tree">· Строка</div><div class="table-tree is-nested">· Вложенная</div>'
+          : '<div class="table-head">' + tableLabel + "</div><div></div><div></div>";
+      return shell(node, "control-table", titleHtml(node) + '<div class="fake-table">' + tableRows + "</div>" + (node.children.length ? childrenHtml(node, "") : ""));
     }
-    if (kind === "group") return shell(node, "control-group", titleHtml(node) + childrenHtml(node, "В группе нет элементов", false));
-    if (kind === "commands") return shell(node, "control-commands", titleHtml(node) + childrenHtml(node, "Панель пуста", true));
+    if (kind === "group") return shell(node, groupClass(node), groupHeadHtml(node) + childrenHtml(node, "В группе нет элементов"));
+    if (kind === "commands") return shell(node, "control-commands", titleHtml(node) + childrenHtml(node, "Панель пуста"));
     if (kind === "pages") return renderPages(node);
     if (kind === "page") {
-      return shell(node, "control-page", '<div class="tab is-on">' + titleHtml(node) + "</div>" + childrenHtml(node, "Страница пуста", false));
+      return shell(node, "control-page", '<div class="tab is-on">' + titleHtml(node) + "</div>" + childrenHtml(node, "Страница пуста"));
     }
-    if (kind === "buttonGroup") return shell(node, "control-button-group", titleHtml(node) + childrenHtml(node, "Нет кнопок", true));
-    if (kind === "columnGroup") return shell(node, "control-columns", titleHtml(node) + childrenHtml(node, "Нет колонок", false));
+    if (kind === "buttonGroup") return shell(node, "control-button-group", titleHtml(node) + childrenHtml(node, "Нет кнопок"));
+    if (kind === "columnGroup") return shell(node, "control-columns", titleHtml(node) + childrenHtml(node, "Нет колонок"));
     if (kind === "popup") {
       return shell(
         node,
@@ -1636,9 +1853,12 @@
     var selected = frame.id === selectedId ? " is-selected" : "";
     var empty = !frame.children.length;
     var body = empty ? "" : renderControls(frame.children);
+    var locked = frame.locked ? " is-locked" : "";
     return (
       '<article class="form-sheet' +
       selected +
+      locked +
+      (frame.visible === false ? " is-hidden" : "") +
       '" data-id="' +
       frame.id +
       '" tabindex="0" style="left:' +
@@ -1655,6 +1875,7 @@
       "</header>" +
       '<div class="form-sheet-body' +
       (empty ? " is-empty" : "") +
+      (frame.clip ? " is-clip" : "") +
       '">' +
       body +
       "</div>" +
@@ -1696,10 +1917,17 @@
     if (node.type === "frame") applyFrameBox(node, el);
     else {
       el.classList.add("is-sized");
-      if (typeof node.x === "number") el.style.left = node.x + "px";
-      if (typeof node.y === "number") el.style.top = node.y + "px";
-      if (typeof node.width === "number") el.style.width = node.width + "px";
-      if (typeof node.height === "number") el.style.height = node.height + "px";
+      if (!isFlowChild(node)) {
+        if (typeof node.x === "number") el.style.left = node.x + "px";
+        if (typeof node.y === "number") el.style.top = node.y + "px";
+      } else {
+        el.style.left = "";
+        el.style.top = "";
+      }
+      if (node.stretchH === "yes") el.style.width = "";
+      else if (typeof node.width === "number") el.style.width = node.width + "px";
+      if (node.stretchV === "yes") el.style.height = "";
+      else if (typeof node.height === "number") el.style.height = node.height + "px";
     }
   }
 
@@ -1775,12 +2003,14 @@
       if (y < CANVAS_MIN) y = CANVAS_MIN;
       if (x > CANVAS_MAX) x = CANVAS_MAX;
       if (y > CANVAS_MAX) y = CANVAS_MAX;
-    } else {
+    } else if (!isFlowChild(node)) {
       if (x < 0) x = 0;
       if (y < 0) y = 0;
     }
-    node.x = Math.round(x);
-    node.y = Math.round(y);
+    if (node.type === "frame" || !isFlowChild(node)) {
+      node.x = Math.round(x);
+      node.y = Math.round(y);
+    }
     node.width = Math.round(width);
     node.height = Math.round(height);
     if (usesCharWidth(node)) node.widthChars = Math.max(1, Math.round(node.width / CHAR_PX));
@@ -1801,7 +2031,7 @@
     var host = handle.closest(".control") || handle.closest(".form-sheet");
     if (!host) return;
     var node = findNode(host.getAttribute("data-id"));
-    if (!node) return;
+    if (!node || isLocked(node)) return;
     var size = nodeSize(node);
     focusSelection(node.id);
     markSelection();
@@ -1839,44 +2069,115 @@
     resizeDrag = null;
   });
 
+  function layerMatches(node, query) {
+    if (!query) return true;
+    var hay = ((node.name || "") + " " + (node.title || "") + " " + (node.view || "") + " " + (TYPES[node.type] ? TYPES[node.type].label : "")).toLowerCase();
+    return hay.indexOf(query) >= 0;
+  }
+
+  function layerVisibleInSearch(node, query) {
+    if (!query) return true;
+    if (layerMatches(node, query)) return true;
+    return (node.children || []).some(function (child) {
+      return layerVisibleInSearch(child, query);
+    });
+  }
+
+  function layerMiniSvg(kind, on) {
+    if (kind === "eye") {
+      if (!on) {
+        return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z" fill="none" stroke="currentColor" stroke-width="1.3"></path><circle cx="8" cy="8" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"></circle><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.3"></path></svg>';
+      }
+      return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z" fill="none" stroke="currentColor" stroke-width="1.3"></path><circle cx="8" cy="8" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"></circle></svg>';
+    }
+    if (kind === "lock") {
+      if (on) {
+        return '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>';
+      }
+      return '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>';
+    }
+    return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4.5 10 8 6 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+  }
+
   function layerButton(node) {
     var isFrame = node.type === "frame";
     var kind = node.suggested ? "предложение" : isFrame ? "Форма" : node.view;
     var empty = !String(node.title).trim();
-    var current = node.id === selectedId ? ' aria-current="true"' : "";
+    var current = selectedIds.indexOf(node.id) >= 0 ? ' aria-current="true"' : "";
     var icon = isFrame ? ICONS.form : ICONS[(TYPES[node.type] || {}).icon] || ICONS.form;
+    var hidden = node.visible === false;
+    var locked = !!node.locked;
+    var hasKids = !!(node.children && node.children.length);
+    var folded = !!layerFold[node.id];
+    var twistCls = "layer-mini layer-twist" + (hasKids ? "" : " is-empty") + (folded ? " is-closed" : "");
     return (
-      '<button type="button" class="layer-item" data-id="' +
+      '<div class="layer-line">' +
+      '<button type="button" class="' +
+      twistCls +
+      '" data-layer-fold="' +
+      node.id +
+      '" aria-label="' +
+      (folded ? "Развернуть слой" : "Свернуть слой") +
+      '"' +
+      (hasKids ? "" : " tabindex=\"-1\"") +
+      ">" +
+      layerMiniSvg("twist", !folded) +
+      "</button>" +
+      '<button type="button" class="layer-item' +
+      (hidden ? " is-dim" : "") +
+      '" data-id="' +
       node.id +
       '"' +
       current +
       ">" +
       icon +
-      '<span class="layer-title js-title' +
+      '<span class="layer-title' +
       (empty ? " is-placeholder" : "") +
-      '" data-title-for="' +
-      node.id +
       '">' +
-      escapeHtml(shownTitle(node)) +
+      escapeHtml(node.name || shownTitle(node)) +
       "</span>" +
       '<span class="layer-kind">' +
       escapeHtml(kind) +
-      "</span></button>"
+      "</span></button>" +
+      '<button type="button" class="layer-mini' +
+      (hidden ? " is-off" : "") +
+      '" data-layer-eye="' +
+      node.id +
+      '" aria-label="' +
+      (hidden ? "Показать" : "Скрыть") +
+      '" title="' +
+      (hidden ? "Показать" : "Скрыть") +
+      '">' +
+      layerMiniSvg("eye", !hidden) +
+      "</button>" +
+      '<button type="button" class="layer-mini' +
+      (locked ? " is-off" : "") +
+      '" data-layer-lock="' +
+      node.id +
+      '" aria-label="' +
+      (locked ? "Разблокировать" : "Заблокировать") +
+      '" title="' +
+      (locked ? "Разблокировать" : "Заблокировать") +
+      '">' +
+      layerMiniSvg("lock", locked) +
+      "</button></div>"
     );
   }
 
-  function layerBranch(node) {
+  function layerBranch(node, query) {
+    if (!layerVisibleInSearch(node, query)) return "";
     var nested = "";
-    if (node.children.length) {
-      nested =
-        '<ul class="layer-children">' +
-        node.children
-          .map(function (child) {
-            return "<li>" + layerBranch(child) + "</li>";
-          })
-          .join("") +
-        "</ul>";
-    } else if (node.type === "frame") {
+    var kids = node.children || [];
+    var folded = !!layerFold[node.id] && !query;
+    if (kids.length && !folded) {
+      var items = kids
+        .map(function (child) {
+          var branch = layerBranch(child, query);
+          return branch ? "<li>" + branch + "</li>" : "";
+        })
+        .join("");
+      if (items) nested = '<ul class="layer-children">' + items + "</ul>";
+    } else if (node.type === "frame" && !kids.length) {
       nested = '<p class="layers-empty">На форме нет элементов</p>';
     }
     return layerButton(node) + nested;
@@ -1885,20 +2186,24 @@
   function renderLayers() {
     var page = pageExtras(currentPage());
     var frames = page.frames;
+    var query = String(layerQuery || "").trim().toLowerCase();
     if (!frames.length) {
       layerTree.innerHTML = '<p class="layers-empty">На странице нет форм</p>';
       return;
     }
-    var tree = frames.length
-      ? '<ul class="layer-root">' +
-        frames
-          .map(function (frame) {
-            return "<li>" + layerBranch(frame) + "</li>";
-          })
-          .join("") +
-        "</ul>"
-      : "";
+    var tree =
+      '<ul class="layer-root">' +
+      frames
+        .map(function (frame) {
+          var branch = layerBranch(frame, query);
+          return branch ? "<li>" + branch + "</li>" : "";
+        })
+        .join("") +
+      "</ul>";
     layerTree.innerHTML = tree;
+    if (query && !layerTree.querySelector(".layer-item")) {
+      layerTree.innerHTML = '<p class="layers-empty">Ничего не найдено</p>';
+    }
   }
 
   function renameIcon() {
@@ -1993,14 +2298,19 @@
       escapeHtml(view) +
       "</p>" +
       '<dl class="property-list">' +
-      '<div class="property-row"><dt>Имя</dt><dd>' +
-      escapeHtml(nameField.mixed ? "Смешано" : nameField.value) +
+      '<div class="property-row"><dt><label for="prop-name">Имя</label></dt><dd>' +
+      '<input id="prop-name" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
+      escapeHtml(nameField.mixed ? "" : nameField.value || "") +
+      '" placeholder="' +
+      (nameField.mixed ? "Смешано" : "") +
+      '">' +
       "</dd></div>" +
       titleRow +
       coordFields(nodes) +
       '<div class="property-row"><dt>Вид</dt><dd>' +
       escapeHtml(view) +
       "</dd></div>" +
+      platformPropertyRows(nodes) +
       laterPropertyRows(nodes) +
       "</dl>" +
       laterPropertyExtra(nodes);
@@ -2023,9 +2333,30 @@
         syncDocName();
       });
     }
+    var nameInput = document.getElementById("prop-name");
+    if (nameInput) {
+      nameInput.addEventListener("change", function () {
+        if (nameField.mixed && !nameInput.value) return;
+        var err = null;
+        remember();
+        nodes.forEach(function (item) {
+          var why = applyElementName(item, nameInput.value);
+          if (why && !err) err = why;
+        });
+        if (err) {
+          statusNote = err;
+          nameInput.value = nameField.mixed ? "" : nodes[0].name || "";
+          renderStatus();
+          return;
+        }
+        renderLayers();
+        markSelection();
+      });
+    }
     bindCoords(nodes);
     bindSize(nodes);
     bindMetricScrub(nodes);
+    bindPlatformProperties(nodes);
     bindLaterProperties(nodes);
     var deleteButton = document.getElementById("delete-frame-prop");
     if (deleteButton) deleteButton.addEventListener("click", deleteSelectedFrame);
@@ -2065,6 +2396,7 @@
 
   function coordFields(nodes) {
     var charMode = nodes.length && nodes.every(usesCharWidth);
+    var flow = nodes.length && nodes.every(isFlowChild);
     var xField = sameField(nodes, function (item) {
       return Math.round(typeof item.x === "number" ? item.x : 0);
     });
@@ -2077,11 +2409,15 @@
     var hField = sameField(nodes, function (item) {
       return nodeSize(item).h;
     });
+    var coords = flow
+      ? ""
+      : '<div class="metric-block"><p class="coord-caption">Координаты</p><div class="metric-line">' +
+        metricInput("prop-x", "X", xField) +
+        metricInput("prop-y", "Y", yField) +
+        "</div></div>";
     return (
-      '<div class="metric-block"><p class="coord-caption">Координаты</p><div class="metric-line">' +
-      metricInput("prop-x", "X", xField) +
-      metricInput("prop-y", "Y", yField) +
-      '</div></div><div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
+      coords +
+      '<div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
       metricInput("prop-w", charMode ? "Символы" : "Ширина", wField) +
       metricInput("prop-h", "Высота", hField) +
       "</div></div>"
@@ -2098,6 +2434,7 @@
   function bindCoords(nodes) {
     var xInput = document.getElementById("prop-x");
     var yInput = document.getElementById("prop-y");
+    if (!xInput || !yInput) return;
     var noted = false;
     function write(axis, input) {
       var value = readCoord(input);
@@ -2407,7 +2744,8 @@
     }
     if (armedType && TYPES[armedType]) {
       statusCanvas.textContent = "Клик поставит «" + TYPES[armedType].label + "», протягивание задаст размер";
-    } else if (canvasTool === "hand") statusCanvas.textContent = "Рука двигает полотно";
+    }     else if (canvasTool === "hand") statusCanvas.textContent = "Рука двигает полотно";
+    else if (canvasTool === "zoom") statusCanvas.textContent = "Масштаб: клик приближает, Alt отдаляет, рамка вписывает";
     else if (!currentPage().frames.length) statusCanvas.textContent = "На странице нет форм";
     else statusCanvas.textContent = count ? "На холсте есть элементы" : "Холст пуст";
   }
@@ -2489,7 +2827,7 @@
 
   function canvasToolButton(name, title, icon) {
     var idle = !armedType && !activeDockGroup;
-    var selected = idle && (name === "hand" ? canvasTool === "hand" : canvasTool !== "hand");
+    var selected = idle && canvasTool === name;
     return (
       '<button type="button" class="dock-icon' +
       (selected ? " is-selected" : "") +
@@ -2827,6 +3165,7 @@
     renderLayers();
     renderProperties();
     renderFormTitle();
+    renderAlignBar();
     renderStatus();
     syncArmed();
     syncDocName();
@@ -2987,10 +3326,7 @@
   }
 
   function inFlowParent(node) {
-    if (!node || node.type === "frame") return false;
-    var parent = parentOfNode(node.id);
-    if (!parent || parent.type === "frame") return false;
-    return !parent.suggested;
+    return isFlowChild(node);
   }
 
   function parentLocalBox(parent, sampleEl) {
@@ -3503,7 +3839,8 @@
 
   viewport.addEventListener("pointerdown", function (event) {
     if (canvasTool !== "cursor" || armedType || laterTool || previewOn || event.button !== 0) return;
-    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler") || event.target.closest(".user-guide") || event.target.closest(".canvas-float")) return;
+    if (event.target.closest("[data-toggle-group]")) return;
+    if (event.target.closest(".resize-handle") || event.target.closest(".comment-pin") || event.target.closest(".ruler") || event.target.closest(".user-guide") || event.target.closest(".canvas-float") || event.target.closest(".inline-edit")) return;
     var hit = event.target.closest(".control");
     if (!hit) {
       var caption = event.target.closest(".form-caption");
@@ -3522,7 +3859,7 @@
         };
       })
       .filter(function (item) {
-        return item.el;
+        return item.el && !isLocked(item.node);
       });
     if (!items.length) return;
     moveDrag = {
@@ -3732,6 +4069,85 @@
     if (marqueeEl) marqueeEl.hidden = true;
   });
 
+  var zoomDrag = null;
+
+  viewport.addEventListener("pointerdown", function (event) {
+    if (canvasTool !== "zoom" || armedType || laterTool || previewOn || event.button !== 0) return;
+    if (event.target.closest(".canvas-float") || event.target.closest(".component-dock") || event.target.closest(".ruler")) return;
+    zoomDrag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      out: event.altKey
+    };
+    event.preventDefault();
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    if (!zoomDrag || event.pointerId !== zoomDrag.id || !marqueeEl) return;
+    if (!zoomDrag.moved && Math.abs(event.clientX - zoomDrag.x) + Math.abs(event.clientY - zoomDrag.y) <= 4) return;
+    zoomDrag.moved = true;
+    var start = canvasPoint(zoomDrag.x, zoomDrag.y);
+    var current = canvasPoint(event.clientX, event.clientY);
+    marqueeEl.hidden = false;
+    marqueeEl.style.left = Math.min(start.x, current.x) + "px";
+    marqueeEl.style.top = Math.min(start.y, current.y) + "px";
+    marqueeEl.style.width = Math.abs(start.x - current.x) + "px";
+    marqueeEl.style.height = Math.abs(start.y - current.y) + "px";
+  });
+
+  function finishZoomDrag(event) {
+    if (!zoomDrag || event.pointerId !== zoomDrag.id) return;
+    var drag = zoomDrag;
+    zoomDrag = null;
+    if (marqueeEl) marqueeEl.hidden = true;
+    ignoreClickUntil = Date.now() + 400;
+    if (drag.moved) {
+      var left = Math.min(drag.x, event.clientX);
+      var right = Math.max(drag.x, event.clientX);
+      var top = Math.min(drag.y, event.clientY);
+      var bottom = Math.max(drag.y, event.clientY);
+      var stageRect = stage.getBoundingClientRect();
+      var x = (left - stageRect.left) / zoom + CANVAS_MIN;
+      var y = (top - stageRect.top) / zoom + CANVAS_MIN;
+      var w = (right - left) / zoom;
+      var h = (bottom - top) / zoom;
+      if (w > 8 && h > 8) fitWorldBox(x, y, w, h, 24);
+      return;
+    }
+    if (drag.out) setZoomAt(zoom / 1.6, drag.x, drag.y);
+    else setZoomAt(zoom * 1.6, drag.x, drag.y);
+  }
+
+  window.addEventListener("pointerup", finishZoomDrag);
+  window.addEventListener("pointercancel", function (event) {
+    if (!zoomDrag || event.pointerId !== zoomDrag.id) return;
+    zoomDrag = null;
+    if (marqueeEl) marqueeEl.hidden = true;
+  });
+
+  viewport.addEventListener("dblclick", function (event) {
+    if (previewOn || canvasTool === "hand" || canvasTool === "zoom") return;
+    var handle = event.target.closest(".resize-handle");
+    if (handle && viewport.contains(handle)) {
+      var host = handle.closest(".control") || handle.closest(".form-sheet");
+      var sized = host ? findNode(host.getAttribute("data-id")) : null;
+      if (sized && (sized.type === "frame" || isFlowParent(sized))) {
+        remember();
+        hugNode(sized);
+        render();
+      }
+      return;
+    }
+    if (event.target.closest(".form-caption")) return;
+    var title = event.target.closest(".js-title");
+    if (!title || !viewport.contains(title)) return;
+    var id = title.getAttribute("data-title-for") || (title.closest("[data-id]") && title.closest("[data-id]").getAttribute("data-id"));
+    var node = id ? findNode(id) : null;
+    if (node && node.type !== "frame") startInlineEdit(node, "title", title);
+  });
+
   var editorMenu = document.getElementById("editor-menu");
 
   function closeEditorMenu() {
@@ -3750,6 +4166,29 @@
       ["Вставить сюда", "", function () { pasteSelection("here"); }],
       ["Вставить поверх", "Ctrl+Shift+V", function () { pasteSelection("over"); }],
       ["Заменить из буфера", "Ctrl+Shift+R", replaceFromClipboard],
+      ["Группировать", "Ctrl+G", groupSelection],
+      ["Разгруппировать", "Ctrl+Shift+G", ungroupSelection],
+      ["Скрыть", "Ctrl+Shift+H", function () {
+        var nodes = selectionList();
+        if (!nodes.length) return;
+        remember();
+        nodes.forEach(function (node) { node.visible = false; });
+        render();
+      }],
+      ["Заблокировать", "", function () {
+        var nodes = selectionList();
+        if (!nodes.length) return;
+        remember();
+        nodes.forEach(function (node) { node.locked = true; });
+        render();
+      }],
+      ["Обнять содержимое", "", function () {
+        var nodes = selectionList();
+        if (!nodes.length) return;
+        remember();
+        nodes.forEach(hugNode);
+        render();
+      }],
       ["Удалить", "Delete", deleteSelectedObject]
     ];
     editorMenu.innerHTML = items
@@ -3839,6 +4278,7 @@
     }
     if (event.code !== "AltLeft") return;
     altHeld = false;
+    syncArmed();
     clearMeasures();
   });
 
@@ -3868,6 +4308,7 @@
     if (event.code === "AltLeft") {
       altHeld = true;
       if (!isTyping(event)) event.preventDefault();
+      syncArmed();
       renderMeasures();
       return;
     }
@@ -3950,6 +4391,67 @@
     if (commandKey(event) && event.altKey && event.shiftKey && event.code === "KeyA") {
       event.preventDefault();
       suggestGroups();
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyG" && event.shiftKey) {
+      event.preventDefault();
+      ungroupSelection();
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyG") {
+      event.preventDefault();
+      groupSelection();
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyH" && event.shiftKey) {
+      event.preventDefault();
+      var hideNodes = selectionList();
+      if (hideNodes.length) {
+        remember();
+        hideNodes.forEach(function (node) {
+          node.visible = node.visible === false;
+        });
+        render();
+      }
+      return;
+    }
+    if (commandKey(event) && event.code === "KeyR" && !event.shiftKey) {
+      event.preventDefault();
+      var renameNode = selectedId ? findNode(selectedId) : null;
+      var row = renameNode ? layerTree.querySelector('.layer-item[data-id="' + renameNode.id + '"] .layer-title') : null;
+      if (renameNode && row) startInlineEdit(renameNode, "name", row);
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && event.shiftKey && event.code === "Digit1") {
+      event.preventDefault();
+      fitPageView();
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && event.shiftKey && event.code === "Digit2") {
+      event.preventDefault();
+      fitSelectionView();
+      return;
+    }
+    if (commandKey(event) && event.code === "Digit0") {
+      event.preventDefault();
+      var midX = viewport.clientWidth / 2;
+      var midY = viewport.clientHeight / 2;
+      setZoomAt(1, viewport.getBoundingClientRect().left + midX, viewport.getBoundingClientRect().top + midY);
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && !event.shiftKey && event.code === "KeyV") {
+      event.preventDefault();
+      selectCanvasTool("cursor");
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && !event.shiftKey && event.code === "KeyH") {
+      event.preventDefault();
+      selectCanvasTool("hand");
+      return;
+    }
+    if (!commandKey(event) && !event.altKey && !event.shiftKey && event.code === "KeyZ") {
+      event.preventDefault();
+      selectCanvasTool("zoom");
       return;
     }
     if (!commandKey(event) && !event.altKey && event.shiftKey && event.code === "KeyR") {
@@ -4638,7 +5140,12 @@
         width: Math.max(80, maxX - minX),
         height: Math.max(40, maxY - minY),
         children: [],
-        suggested: true
+        suggested: true,
+        grouping: cluster.length >= 2 && Math.abs((cluster[cluster.length - 1].x || 0) - (cluster[0].x || 0)) > 48 ? "horizontal" : "vertical",
+        display: "normal",
+        behavior: "usual",
+        showTitle: true,
+        childGap: 8
       };
       nextSerial += 1;
       cluster.forEach(function (child) {
@@ -4652,6 +5159,391 @@
     });
     statusNote = "Собраны группы. Проверьте направление, отмена вернёт поля";
     render();
+  }
+
+  function selectionSiblings() {
+    var nodes = selectionList().filter(function (node) {
+      return node.type !== "frame";
+    });
+    if (!nodes.length) return null;
+    var parent = parentOfNode(nodes[0].id);
+    if (!parent) return null;
+    for (var i = 1; i < nodes.length; i += 1) {
+      var owner = parentOfNode(nodes[i].id);
+      if (!owner || owner.id !== parent.id) return null;
+    }
+    return { parent: parent, nodes: nodes };
+  }
+
+  function guessGrouping(nodes) {
+    if (nodes.length < 2) return "vertical";
+    var minX = Infinity;
+    var minY = Infinity;
+    var maxR = -Infinity;
+    var maxB = -Infinity;
+    nodes.forEach(function (node) {
+      var size = nodeSize(node);
+      var x = node.x || 0;
+      var y = node.y || 0;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxR = Math.max(maxR, x + size.w);
+      maxB = Math.max(maxB, y + size.h);
+    });
+    return maxR - minX > (maxB - minY) * 1.15 ? "horizontal" : "vertical";
+  }
+
+  function groupSelection() {
+    var pack = selectionSiblings();
+    if (!pack) {
+      statusNote = "Группировать можно только соседние элементы одного родителя";
+      renderStatus();
+      return;
+    }
+    var reason = adoptReason("group", pack.parent);
+    if (reason) {
+      statusNote = reason;
+      renderStatus();
+      return;
+    }
+    remember();
+    var nodes = pack.nodes;
+    var parent = pack.parent;
+    var firstIndex = parent.children.length;
+    nodes.forEach(function (node) {
+      var i = parent.children.indexOf(node);
+      if (i >= 0 && i < firstIndex) firstIndex = i;
+    });
+    var minX = Infinity;
+    var minY = Infinity;
+    var maxR = 0;
+    var maxB = 0;
+    nodes.forEach(function (node) {
+      var size = nodeSize(node);
+      minX = Math.min(minX, node.x || 0);
+      minY = Math.min(minY, node.y || 0);
+      maxR = Math.max(maxR, (node.x || 0) + size.w);
+      maxB = Math.max(maxB, (node.y || 0) + size.h);
+    });
+    nameCount.group = (nameCount.group || 0) + 1;
+    var group = {
+      id: "el-" + nextSerial,
+      type: "group",
+      canvas: "group",
+      name: "ОбычнаяГруппа" + nameCount.group,
+      title: "Группа " + nameCount.group,
+      view: "ОбычнаяГруппа",
+      grouping: guessGrouping(nodes),
+      display: "normal",
+      behavior: "usual",
+      showTitle: true,
+      childGap: 8,
+      stretchH: "auto",
+      stretchV: "auto",
+      children: []
+    };
+    nextSerial += 1;
+    if (parent.type === "frame") {
+      group.x = minX === Infinity ? 0 : minX;
+      group.y = minY === Infinity ? 0 : minY;
+    }
+    nodes.forEach(function (node) {
+      var i = parent.children.indexOf(node);
+      if (i >= 0) parent.children.splice(i, 1);
+      if (parent.type === "frame") {
+        node.x = (node.x || 0) - group.x;
+        node.y = (node.y || 0) - group.y;
+      }
+      group.children.push(node);
+    });
+    var insertAt = Math.min(firstIndex, parent.children.length);
+    parent.children.splice(insertAt, 0, group);
+    focusSelection(group.id);
+    statusNote = "Собрана обычная группа";
+    render();
+  }
+
+  function ungroupSelection() {
+    var nodes = selectionList().filter(function (node) {
+      return node.type === "group";
+    });
+    if (!nodes.length) {
+      statusNote = "Разгруппировать можно только обычную группу";
+      renderStatus();
+      return;
+    }
+    remember();
+    var created = [];
+    nodes.forEach(function (group) {
+      var parent = parentOfNode(group.id);
+      if (!parent || !parent.children) return;
+      var index = parent.children.indexOf(group);
+      if (index < 0) return;
+      var kids = group.children.slice();
+      parent.children.splice(index, 1);
+      kids.forEach(function (child, offset) {
+        if (parent.type === "frame") {
+          child.x = (group.x || 0) + (child.x || 0);
+          child.y = (group.y || 0) + (child.y || 0);
+        }
+        parent.children.splice(index + offset, 0, child);
+        created.push(child);
+      });
+    });
+    if (created.length) {
+      selectedIds = created.map(function (item) {
+        return item.id;
+      });
+      selectedId = selectedIds[selectedIds.length - 1];
+    }
+    statusNote = "Группа разобрана";
+    render();
+  }
+
+  function alignSelection(kind) {
+    var nodes = selectionList();
+    if (nodes.length < 2) return;
+    var parent = nodes[0].type === "frame" ? null : parentOfNode(nodes[0].id);
+    var sameFlow =
+      parent &&
+      parent.type !== "frame" &&
+      isFlowParent(parent) &&
+      nodes.every(function (node) {
+        var owner = parentOfNode(node.id);
+        return owner && owner.id === parent.id;
+      });
+    remember();
+    if (sameFlow) {
+      if (kind === "left") parent.hAlign = "left";
+      if (kind === "center") parent.hAlign = "center";
+      if (kind === "right") parent.hAlign = "right";
+      if (kind === "top") parent.vAlign = "top";
+      if (kind === "middle") parent.vAlign = "center";
+      if (kind === "bottom") parent.vAlign = "bottom";
+      if (kind === "dist-h" || kind === "dist-v") parent.mainAlign = "between";
+      statusNote = "Положение записано у группы";
+      render();
+      return;
+    }
+    var free = nodes.filter(function (node) {
+      return !isLocked(node) && (node.type === "frame" || !isFlowChild(node));
+    });
+    if (free.length < 2) {
+      statusNote = "Выравнивание: выберите два свободных объекта";
+      render();
+      return;
+    }
+    var boxes = free.map(function (node) {
+      var size = nodeSize(node);
+      return { node: node, x: node.x || 0, y: node.y || 0, w: size.w, h: size.h };
+    });
+    var minX = Math.min.apply(null, boxes.map(function (b) { return b.x; }));
+    var minY = Math.min.apply(null, boxes.map(function (b) { return b.y; }));
+    var maxR = Math.max.apply(null, boxes.map(function (b) { return b.x + b.w; }));
+    var maxB = Math.max.apply(null, boxes.map(function (b) { return b.y + b.h; }));
+    boxes.forEach(function (b) {
+      if (kind === "left") b.node.x = minX;
+      if (kind === "center") b.node.x = Math.round(minX + (maxR - minX) / 2 - b.w / 2);
+      if (kind === "right") b.node.x = maxR - b.w;
+      if (kind === "top") b.node.y = minY;
+      if (kind === "middle") b.node.y = Math.round(minY + (maxB - minY) / 2 - b.h / 2);
+      if (kind === "bottom") b.node.y = maxB - b.h;
+    });
+    if (kind === "dist-h" || kind === "dist-v") {
+      var axis = kind === "dist-h" ? "x" : "y";
+      var sizeKey = kind === "dist-h" ? "w" : "h";
+      var ordered = boxes.slice().sort(function (a, b) {
+        return a[axis] - b[axis];
+      });
+      if (ordered.length > 1) {
+        var first = ordered[0];
+        var last = ordered[ordered.length - 1];
+        var span = last[axis] + last[sizeKey] - first[axis];
+        var total = 0;
+        ordered.forEach(function (b) {
+          total += b[sizeKey];
+        });
+        var gap = (span - total) / (ordered.length - 1);
+        var cursor = first[axis];
+        ordered.forEach(function (b) {
+          b.node[axis] = Math.round(cursor);
+          cursor += b[sizeKey] + gap;
+        });
+      }
+    }
+    render();
+  }
+
+  function renderAlignBar() {
+    var bar = document.getElementById("align-bar");
+    if (!bar) return;
+    var nodes = selectionList();
+    if (nodes.length < 2) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    var actions = [
+      ["left", "По левому краю"],
+      ["center", "По центру"],
+      ["right", "По правому краю"],
+      ["top", "По верху"],
+      ["middle", "По середине"],
+      ["bottom", "По низу"],
+      ["dist-h", "Равные промежутки по горизонтали"],
+      ["dist-v", "Равные промежутки по вертикали"]
+    ];
+    bar.hidden = false;
+    bar.innerHTML = actions
+      .map(function (item) {
+        return '<button type="button" data-align="' + item[0] + '" title="' + item[1] + '">' + item[1] + "</button>";
+      })
+      .join("");
+    bar.querySelectorAll("[data-align]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        alignSelection(button.getAttribute("data-align"));
+      });
+    });
+  }
+
+  function hugNode(node) {
+    if (!node) return;
+    if (node.type === "frame") {
+      var kids = node.children || [];
+      if (!kids.length) return;
+      var pad = 12;
+      var cap = 26;
+      var maxR = 80;
+      var maxB = 40;
+      kids.forEach(function (child) {
+        var size = nodeSize(child);
+        maxR = Math.max(maxR, (child.x || 0) + size.w + pad);
+        maxB = Math.max(maxB, (child.y || 0) + size.h + pad);
+      });
+      node.width = Math.max(200, Math.round(maxR));
+      node.height = Math.max(120, Math.round(maxB + cap));
+      return;
+    }
+    if (!isFlowParent(node) && node.type !== "group") return;
+    var el = hostElement(node);
+    if (!el) return;
+    var box = el.querySelector(".control-children") || el;
+    var extraW = Math.max(0, el.offsetWidth - box.clientWidth);
+    var extraH = Math.max(0, el.offsetHeight - box.clientHeight);
+    node.width = Math.max(40, Math.round(box.scrollWidth + extraW));
+    node.height = Math.max(24, Math.round(box.scrollHeight + extraH));
+  }
+
+  function fitWorldBox(x, y, w, h, pad) {
+    pad = pad || 48;
+    var width = viewport.clientWidth;
+    var height = viewport.clientHeight;
+    if (width < 40 || height < 40) return;
+    var next = Math.min((width - pad * 2) / Math.max(1, w), (height - pad * 2) / Math.max(1, h));
+    setZoom(next);
+    var cx = canvasOffset(x + w / 2) * zoom;
+    var cy = canvasOffset(y + h / 2) * zoom;
+    panX = width / 2 - cx;
+    panY = height / 2 - cy;
+    applyZoom();
+  }
+
+  function fitPageView() {
+    var frames = currentPage().frames;
+    if (!frames.length) return;
+    var x = Infinity;
+    var y = Infinity;
+    var r = -Infinity;
+    var b = -Infinity;
+    frames.forEach(function (frame) {
+      x = Math.min(x, frame.x);
+      y = Math.min(y, frame.y);
+      r = Math.max(r, frame.x + frame.width);
+      b = Math.max(b, frame.y + frame.height);
+    });
+    fitWorldBox(x, y, r - x, b - y, 64);
+  }
+
+  function fitSelectionView() {
+    var nodes = selectionList();
+    if (!nodes.length) {
+      fitPageView();
+      return;
+    }
+    var x = Infinity;
+    var y = Infinity;
+    var r = -Infinity;
+    var b = -Infinity;
+    nodes.forEach(function (node) {
+      if (node.type === "frame") {
+        x = Math.min(x, node.x);
+        y = Math.min(y, node.y);
+        r = Math.max(r, node.x + node.width);
+        b = Math.max(b, node.y + node.height);
+        return;
+      }
+      var el = hostElement(node);
+      if (!el) return;
+      var rect = el.getBoundingClientRect();
+      var stageRect = stage.getBoundingClientRect();
+      var localX = (rect.left - stageRect.left) / zoom + CANVAS_MIN;
+      var localY = (rect.top - stageRect.top) / zoom + CANVAS_MIN;
+      var w = rect.width / zoom;
+      var h = rect.height / zoom;
+      x = Math.min(x, localX);
+      y = Math.min(y, localY);
+      r = Math.max(r, localX + w);
+      b = Math.max(b, localY + h);
+    });
+    if (!isFinite(x)) return;
+    fitWorldBox(x, y, r - x, b - y, 72);
+  }
+
+  function startInlineEdit(node, field, target) {
+    if (!node || !target) return;
+    if (field === "title" && node.type === "frame") return;
+    if (target.querySelector && target.querySelector("input")) return;
+    var input = document.createElement("input");
+    input.className = "title-input inline-edit";
+    input.value = field === "name" ? node.name || "" : node.title || "";
+    input.setAttribute("aria-label", field === "name" ? "Имя элемента" : "Заголовок");
+    var host = target;
+    var previous = host.textContent;
+    host.textContent = "";
+    host.appendChild(input);
+    input.focus();
+    input.select();
+    var done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      if (save) {
+        if (field === "name") {
+          remember();
+          var err = applyElementName(node, input.value);
+          if (err) statusNote = err;
+        } else {
+          remember();
+          node.title = input.value;
+        }
+      }
+      render();
+    }
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish(true);
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      }
+    });
+    input.addEventListener("blur", function () {
+      finish(true);
+    });
+    void previous;
   }
 
   function enterPreview() {
@@ -5074,6 +5966,174 @@
       html += '<option value="' + pair[0] + '"' + (!mixed && String(pair[0]) === String(value) ? " selected" : "") + ">" + escapeHtml(pair[1]) + "</option>";
     });
     return html + "</select>";
+  }
+
+  function platformPropertyRows(nodes) {
+    var html = "";
+    var groups = nodes.filter(function (item) {
+      return item.type === "group" || item.type === "page" || item.type === "columnGroup";
+    });
+    if (groups.length && groups.length === nodes.length) {
+      var grouping = sameField(nodes, function (item) { return groupingOf(item); });
+      html += fieldRow(
+        "Группировка",
+        selectBox(
+          "prop-grouping",
+          grouping.value || "vertical",
+          [["vertical", "Вертикальная"], ["horizontal", "Горизонтальная"], ["cell", "В ячейке"]],
+          grouping.mixed
+        )
+      );
+    }
+    if (nodes.every(function (item) { return item.type === "group"; })) {
+      var display = sameField(nodes, function (item) { return item.display || "normal"; });
+      var behavior = sameField(nodes, function (item) { return item.behavior || "usual"; });
+      var showTitle = sameField(nodes, function (item) { return item.showTitle === false ? "no" : "yes"; });
+      var through = sameField(nodes, function (item) { return item.throughAlign || "auto"; });
+      html += fieldRow(
+        "Отображение",
+        selectBox(
+          "prop-display",
+          display.value || "normal",
+          [["none", "Нет"], ["weak", "Слабое выделение"], ["normal", "Обычное выделение"], ["strong", "Сильное выделение"]],
+          display.mixed
+        )
+      );
+      html += fieldRow(
+        "Поведение",
+        selectBox(
+          "prop-behavior",
+          behavior.value || "usual",
+          [["usual", "Обычное"], ["collapsible", "Свертываемая"], ["popup", "Всплывающая"]],
+          behavior.mixed
+        )
+      );
+      html += fieldRow("Отображать заголовок", selectBox("prop-show-title", showTitle.value || "yes", [["yes", "Да"], ["no", "Нет"]], showTitle.mixed));
+      html += fieldRow(
+        "Сквозное выравнивание",
+        selectBox("prop-through", through.value || "auto", [["auto", "Авто"], ["use", "Использовать"], ["dont", "Не использовать"]], through.mixed)
+      );
+    }
+    var flowHosts = nodes.filter(function (item) {
+      return FLOW_TYPES[item.type];
+    });
+    if (flowHosts.length && flowHosts.length === nodes.length) {
+      var gap = sameField(nodes, function (item) { return typeof item.childGap === "number" ? item.childGap : 8; });
+      var hAlign = sameField(nodes, function (item) { return item.hAlign || "left"; });
+      var vAlign = sameField(nodes, function (item) { return item.vAlign || "top"; });
+      html += fieldRow(
+        '<label for="prop-gap">Интервал</label>',
+        '<input id="prop-gap" class="title-input" type="number" min="0" max="64" step="1" value="' +
+          (gap.mixed ? "" : gap.value) +
+          '" placeholder="' +
+          (gap.mixed ? "Смешано" : "") +
+          '">'
+      );
+      html += fieldRow("Горизонтальное положение", selectBox("prop-halign", hAlign.value || "left", [["left", "Лево"], ["center", "Центр"], ["right", "Право"]], hAlign.mixed));
+      html += fieldRow("Вертикальное положение", selectBox("prop-valign", vAlign.value || "top", [["top", "Верх"], ["center", "Центр"], ["bottom", "Низ"]], vAlign.mixed));
+    }
+    var stretchable = nodes.filter(function (item) { return item.type !== "frame"; });
+    if (stretchable.length && stretchable.length === nodes.length) {
+      var stretchH = sameField(nodes, function (item) { return item.stretchH || "auto"; });
+      var stretchV = sameField(nodes, function (item) { return item.stretchV || "auto"; });
+      html += fieldRow("Растягивать по горизонтали", selectBox("prop-stretch-h", stretchH.value || "auto", [["auto", "Авто"], ["yes", "Да"], ["no", "Нет"]], stretchH.mixed));
+      html += fieldRow("Растягивать по вертикали", selectBox("prop-stretch-v", stretchV.value || "auto", [["auto", "Авто"], ["yes", "Да"], ["no", "Нет"]], stretchV.mixed));
+    }
+    if (nodes.every(function (item) { return item.type === "checkbox"; })) {
+      var check = sameField(nodes, function (item) { return item.checkKind || "auto"; });
+      html += fieldRow(
+        "Вид флажка",
+        selectBox("prop-check-kind", check.value || "auto", [["auto", "Авто"], ["check", "Флажок"], ["switch", "Выключатель"], ["tumbler", "Тумблер"]], check.mixed)
+      );
+    }
+    if (nodes.every(function (item) { return item.type === "radio"; })) {
+      var radio = sameField(nodes, function (item) { return item.radioKind || "auto"; });
+      html += fieldRow(
+        "Вид переключателя",
+        selectBox("prop-radio-kind", radio.value || "auto", [["auto", "Авто"], ["radio", "Переключатель"], ["tumbler", "Тумблер"]], radio.mixed)
+      );
+    }
+    if (nodes.every(function (item) { return item.type === "input"; })) {
+      var multi = sameField(nodes, function (item) { return item.multiline ? "yes" : "no"; });
+      html += fieldRow("Многострочный режим", selectBox("prop-multiline", multi.value || "no", [["no", "Нет"], ["yes", "Да"]], multi.mixed));
+    }
+    if (nodes.every(function (item) { return item.type === "table"; })) {
+      var table = sameField(nodes, function (item) { return item.tableDisplay || "list"; });
+      html += fieldRow(
+        "Отображение",
+        selectBox("prop-table-display", table.value || "list", [["list", "Список"], ["tree", "Дерево"], ["hierarchical", "Иерархический список"]], table.mixed)
+      );
+    }
+    if (nodes.every(function (item) { return item.type === "pages"; })) {
+      var pagesSide = sameField(nodes, function (item) { return item.pagesDisplay || "top"; });
+      html += fieldRow(
+        "Отображение страниц",
+        selectBox(
+          "prop-pages-display",
+          pagesSide.value || "top",
+          [["top", "Закладки сверху"], ["bottom", "Закладки снизу"], ["left", "Закладки слева"], ["right", "Закладки справа"], ["none", "Нет"]],
+          pagesSide.mixed
+        )
+      );
+    }
+    if (nodes.every(function (item) { return item.type === "frame"; })) {
+      var clip = sameField(nodes, function (item) { return item.clip ? "yes" : "no"; });
+      html += fieldRow("Обрезка", selectBox("prop-clip", clip.value || "no", [["no", "Нет"], ["yes", "Да"]], clip.mixed));
+    }
+    return html;
+  }
+
+  function bindPlatformProperties(nodes) {
+    bindSelect("prop-grouping", function (value) {
+      nodes.forEach(function (node) { node.grouping = value; });
+    });
+    bindSelect("prop-display", function (value) {
+      nodes.forEach(function (node) { node.display = value; });
+    });
+    bindSelect("prop-behavior", function (value) {
+      nodes.forEach(function (node) { node.behavior = value; });
+    });
+    bindSelect("prop-show-title", function (value) {
+      nodes.forEach(function (node) { node.showTitle = value === "yes"; });
+    });
+    bindSelect("prop-through", function (value) {
+      nodes.forEach(function (node) { node.throughAlign = value; });
+    });
+    bindSelect("prop-halign", function (value) {
+      nodes.forEach(function (node) { node.hAlign = value; });
+    });
+    bindSelect("prop-valign", function (value) {
+      nodes.forEach(function (node) { node.vAlign = value; });
+    });
+    bindSelect("prop-stretch-h", function (value) {
+      nodes.forEach(function (node) { node.stretchH = value; });
+    });
+    bindSelect("prop-stretch-v", function (value) {
+      nodes.forEach(function (node) { node.stretchV = value; });
+    });
+    bindSelect("prop-check-kind", function (value) {
+      nodes.forEach(function (node) { node.checkKind = value; });
+    });
+    bindSelect("prop-radio-kind", function (value) {
+      nodes.forEach(function (node) { node.radioKind = value; });
+    });
+    bindSelect("prop-multiline", function (value) {
+      nodes.forEach(function (node) { node.multiline = value === "yes"; });
+    });
+    bindSelect("prop-table-display", function (value) {
+      nodes.forEach(function (node) { node.tableDisplay = value; });
+    });
+    bindSelect("prop-pages-display", function (value) {
+      nodes.forEach(function (node) { node.pagesDisplay = value; });
+    });
+    bindSelect("prop-clip", function (value) {
+      nodes.forEach(function (node) { node.clip = value === "yes"; });
+    });
+    bindText("prop-gap", function (value) {
+      var gap = parseInt(value, 10);
+      if (!isFinite(gap) || gap < 0) return;
+      nodes.forEach(function (node) { node.childGap = gap; });
+    });
   }
 
   function laterPropertyRows(nodes) {

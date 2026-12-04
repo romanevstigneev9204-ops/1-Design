@@ -1276,13 +1276,37 @@ body.is-resizing-left {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0;
+  min-width: min-content;
+  min-height: min-content;
 }
 
-.control-children-row {
+.control-children-row,
+.control-children[data-grouping="horizontal"] {
+  display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  min-width: max-content;
+}
+
+.control-children-row > .control {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+}
+
+.control-children-row > .control.is-fill-h {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+}
+
+.control-children-row > .control .field-row {
+  width: max-content;
+}
+
+.control-group:not(.is-fill-h) {
+  min-width: max-content;
 }
 
 .fake-table {
@@ -1893,6 +1917,11 @@ body.is-resizing-left {
   border-bottom: 1px solid var(--line);
 }
 
+.align-bar button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .align-bar[hidden] {
   display: none;
 }
@@ -2020,12 +2049,12 @@ body.is-resizing-left {
   border: 1px solid var(--focus);
 }
 
-.control.is-hidden {
+.control.is-hidden,
+.form-sheet.is-hidden {
   display: none !important;
 }
 
-.control.is-locked,
-.form-sheet.is-locked .form-sheet-body {
+.control.is-locked {
   pointer-events: none;
 }
 
@@ -2039,8 +2068,129 @@ body.is-resizing-left {
 
 .control.is-flow {
   position: relative;
+  left: auto;
+  top: auto;
   width: auto;
   max-width: 100%;
+}
+
+.control.is-fill-h {
+  width: 100% !important;
+  max-width: 100%;
+}
+
+.form-sheet-body > .control.is-fill-h {
+  left: 0 !important;
+  width: calc(100% - 0px) !important;
+}
+
+.control.is-fill-v {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.control-children.is-cell {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.control-children.is-cell > .control {
+  grid-area: 1 / 1;
+}
+
+.form-sheet-body > .control-group,
+.form-sheet-body > .control-group.is-sized,
+.form-sheet-body > .control-pages.is-sized,
+.form-sheet-body > .control-table.is-sized {
+  overflow: visible;
+}
+
+.form-sheet-body > .control-group:not(.is-fill-h) {
+  width: max-content;
+  max-width: calc(100% - 16px);
+}
+
+.control-group.is-display-none {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  gap: 0;
+}
+
+.control-group.is-display-none > .group-head {
+  display: none;
+}
+
+.control-group.is-display-weak {
+  border-style: dashed;
+}
+
+.control-group.is-display-strong {
+  border-width: 2px;
+  border-color: #1f4b99;
+  box-shadow: inset 3px 0 0 #1f4b99;
+}
+
+.control.is-collapsed-group > .control-children {
+  display: none;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.control-pages.is-pages-none .tabs {
+  display: none;
+}
+
+.table-tree {
+  padding-left: 8px;
+}
+
+.table-tree.is-nested {
+  padding-left: 20px;
+}
+
+.inline-edit {
+  width: 100%;
+  min-width: 72px;
+  margin: 0;
+  padding: 1px 4px;
+  font: inherit;
+}
+
+.layer-twist svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  transform: rotate(90deg);
+}
+
+.layer-twist.is-closed svg {
+  transform: none;
+}
+
+.layer-mini svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.canvas.is-zoom .canvas-viewport,
+.canvas.is-zoom .form-sheet,
+.canvas.is-zoom .control,
+.canvas.is-zoom .resize-handle {
+  cursor: zoom-in;
+}
+
+.canvas.is-zoom.is-zoom-out .canvas-viewport,
+.canvas.is-zoom.is-zoom-out .form-sheet,
+.canvas.is-zoom.is-zoom-out .control,
+.canvas.is-zoom.is-zoom-out .resize-handle {
+  cursor: zoom-out;
 }
 
 .control.is-title-top .field-row {
