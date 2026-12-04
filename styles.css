@@ -899,6 +899,10 @@ body.is-resizing-left {
   overflow: hidden;
 }
 
+.form-sheet-body > .control.is-sized.is-selected {
+  overflow: visible;
+}
+
 .form-sheet-body > .control.is-sized .field-row {
   height: 100%;
   align-items: stretch;
@@ -1078,6 +1082,8 @@ body.is-resizing-left {
 
 .metric-field span {
   white-space: nowrap;
+  cursor: ew-resize;
+  user-select: none;
 }
 
 .coord-input {
@@ -1990,11 +1996,28 @@ body.is-resizing-left {
   outline-offset: 1px;
 }
 
+.is-drop-bad {
+  outline: 2px dashed #c44747;
+  outline-offset: 1px;
+}
+
 .insert-line {
   position: absolute;
-  z-index: 4;
+  z-index: 12;
   background: #0d99ff;
   pointer-events: none;
+}
+
+.control {
+  position: relative;
+}
+
+.control.is-selected > .resize-handle[data-edge="nw"],
+.control.is-selected > .resize-handle[data-edge="ne"],
+.control.is-selected > .resize-handle[data-edge="sw"],
+.control.is-selected > .resize-handle[data-edge="se"] {
+  background: #ffffff;
+  border: 1px solid var(--focus);
 }
 
 .control.is-hidden {

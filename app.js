@@ -85,8 +85,23 @@
     buttonGroup: true,
     columnGroup: true,
     popup: true,
-    context: true
+    context: true,
+    table: true
   };
+
+  var FLOW_TYPES = {
+    group: true,
+    commands: true,
+    pages: true,
+    page: true,
+    buttonGroup: true,
+    columnGroup: true,
+    popup: true,
+    table: true
+  };
+
+  var CHAR_PX = 8;
+  var NUDGE_LARGE = 10;
 
   var frameCount = 0;
   var pageCount = 0;
@@ -276,10 +291,103 @@
     { passive: false }
   );
 
+  var skipLayerClick = false;
+  var layerDrag = null;
+
   layerTree.addEventListener("click", function (event) {
+    if (skipLayerClick) {
+      skipLayerClick = false;
+      return;
+    }
     var row = event.target.closest(".layer-item");
     if (!row) return;
     select(row.getAttribute("data-id"), event.shiftKey ? "toggle" : "replace");
+  });
+
+  layerTree.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0 || previewOn) return;
+    var row = event.target.closest(".layer-item");
+    if (!row || !layerTree.contains(row)) return;
+    var id = row.getAttribute("data-id");
+    if (!id) return;
+    if (selectedIds.indexOf(id) < 0) {
+      selectedIds = [id];
+      selectedId = id;
+    }
+    layerDrag = {
+      id: event.pointerId,
+      startY: event.clientY,
+      moved: false,
+      nodeId: id
+    };
+  });
+
+  window.addEventListener("pointermove", function (event) {
+    if (!layerDrag || event.pointerId !== layerDrag.id) return;
+    if (!layerDrag.moved && Math.abs(event.clientY - layerDrag.startY) <= 4) return;
+    layerDrag.moved = true;
+    skipLayerClick = true;
+    var nodes = selectionList().filter(function (node) { return node.type !== "frame"; });
+    if (!nodes.length) return;
+    var over = document.elementFromPoint(event.clientX, event.clientY);
+    var row = over && over.closest ? over.closest(".layer-item") : null;
+    var hint = row ? findNode(row.getAttribute("data-id")) : null;
+    var sample = nodes[0];
+    var start = hint && (CONTAINERS[hint.type] || hint.type === "frame") ? hint : hint ? parentOfNode(hint.id) || hint : null;
+    var frame = hint ? (hint.type === "frame" ? hint : frameContaining(hint.id)) : null;
+    var parent = nearestLegalParent(sample.type, start, frame);
+    var target;
+    if (!parent) {
+      target = { parent: start || frame, reason: adoptReason(sample.type, start || frame) || "Нет законного родителя", visibleIndex: 0 };
+    } else {
+      var visibleIndex = (parent.children || []).length;
+      if (hint && parentOfNode(hint.id) && parentOfNode(hint.id).id === parent.id) {
+        var kids = visibleKids(parent, nodes.map(function (node) { return node.id; }));
+        for (var i = 0; i < kids.length; i += 1) {
+          if (kids[i].id === hint.id) {
+            var hintRow = layerTree.querySelector('.layer-item[data-id="' + hint.id + '"]');
+            var rect = hintRow ? hintRow.getBoundingClientRect() : null;
+            visibleIndex = rect && event.clientY > rect.top + rect.height / 2 ? i + 1 : i;
+            break;
+          }
+        }
+      }
+      var blocked = null;
+      nodes.forEach(function (node) {
+        var why = canMoveInto(node, parent);
+        if (why && !blocked) blocked = why;
+      });
+      target = { parent: parent, reason: blocked, visibleIndex: visibleIndex };
+    }
+    layerDrag.drop = target;
+    clearDropHint();
+    if (row) row.classList.add(target.reason ? "is-drop-bad" : "is-drop");
+    if (target.parent) {
+      var host = layerTree.querySelector('.layer-item[data-id="' + target.parent.id + '"]');
+      if (host) host.classList.add(target.reason ? "is-drop-bad" : "is-drop");
+    }
+    if (statusCanvas) {
+      statusCanvas.textContent = target.reason || ("Вставить в «" + parentKindLabel(target.parent) + "»");
+    }
+  });
+
+  window.addEventListener("pointerup", function (event) {
+    if (!layerDrag || event.pointerId !== layerDrag.id) return;
+    var drag = layerDrag;
+    layerDrag = null;
+    clearDropHint();
+    if (!drag.moved || !drag.drop) return;
+    skipLayerClick = true;
+    var nodes = selectionList().filter(function (node) { return node.type !== "frame"; });
+    if (!nodes.length) return;
+    if (drag.drop.reason || !drag.drop.parent) {
+      statusNote = drag.drop.reason || "Нет законного родителя";
+      render();
+      return;
+    }
+    remember();
+    adoptMany(nodes, drag.drop.parent, drag.drop.visibleIndex);
+    render();
   });
 
   function currentPage() {
@@ -350,6 +458,393 @@
     if (selected && selected.type === "frame") return selected;
     if (selected && CONTAINERS[selected.type]) return selected;
     return frame;
+  }
+
+  function typeLabel(type) {
+    if (type === "frame") return "Форма";
+    var spec = TYPES[type];
+    return spec ? spec.label : String(type || "элемент");
+  }
+
+  function parentKindLabel(parent) {
+    if (!parent) return "контейнер";
+    if (parent.type === "frame") return "Форма";
+    return typeLabel(parent.type);
+  }
+
+  function adoptReason(childType, parent) {
+    if (!childType) return "Неизвестный вид элемента";
+    if (!parent) return "Нет родителя для вставки";
+    if (childType === "frame") return "Форма живёт на странице полотна, не внутри элемента";
+    if (childType === "context") return "Контекстное меню задаётся свойством владельца и на холсте не ставится";
+    var parentType = parent.type;
+    if (childType === "page") {
+      return parentType === "pages" ? null : "Страница встаёт только внутрь группы «Страницы»";
+    }
+    if (childType === "columnGroup") {
+      return parentType === "table" || parentType === "columnGroup"
+        ? null
+        : "Группа колонок встаёт в таблицу или в другую группу колонок";
+    }
+    if (childType === "popup") {
+      return parentType === "commands" || parentType === "buttonGroup" || parentType === "popup"
+        ? null
+        : "Подменю встаёт в командную панель, группу кнопок или другое подменю";
+    }
+    if (childType === "commandButton" || childType === "commandHyperlink") {
+      return parentType === "commands" || parentType === "buttonGroup" || parentType === "popup"
+        ? null
+        : "Кнопка командной панели встаёт в командную панель, группу кнопок или подменю";
+    }
+    if (childType === "search" || childType === "searchControl") {
+      return parentType === "table" ? null : "Строка поиска и управление поиском встают в таблицу";
+    }
+    if (childType === "viewStatus") {
+      return parentType === "table" || parentType === "pdf"
+        ? null
+        : "Состояние просмотра встаёт в таблицу или в поле PDF";
+    }
+    if (parentType === "pages") return "В «Страницы» встаёт только страница формы";
+    if (parentType === "table") return "В таблицу встаёт группа колонок, строка поиска или состояние просмотра";
+    if (parentType === "columnGroup") return "Группа колонок принимает только другую группу колонок";
+    if (parentType === "commands" || parentType === "buttonGroup" || parentType === "popup") {
+      if (childType === "button" || childType === "hyperlink" || childType === "buttonGroup") return null;
+      return "В «" + parentKindLabel(parent) + "» этот вид не встаёт";
+    }
+    if (parentType === "frame" || parentType === "group" || parentType === "page") return null;
+    return "Нельзя вложить «" + typeLabel(childType) + "» в «" + parentKindLabel(parent) + "»";
+  }
+
+  function canMoveInto(node, parent) {
+    if (!node || !parent) return "Нет родителя для вставки";
+    if (node.id === parent.id) return "Нельзя вложить элемент в себя";
+    if (containsId(node, parent.id)) return "Нельзя вложить родителя в своего ребёнка";
+    return adoptReason(node.type, parent);
+  }
+
+  function isFlowParent(node) {
+    return !!(node && FLOW_TYPES[node.type]);
+  }
+
+  function isFlowChild(node) {
+    if (!node || node.type === "frame") return false;
+    var parent = parentOfNode(node.id);
+    return !!(parent && parent.type !== "frame" && FLOW_TYPES[parent.type]);
+  }
+
+  function usesCharWidth(node) {
+    return !!(node && node.type === "input");
+  }
+
+  function charWidthOf(node) {
+    if (typeof node.widthChars === "number") return Math.max(1, Math.round(node.widthChars));
+    return Math.max(1, Math.round(nodeSize(node).w / CHAR_PX));
+  }
+
+  function applyCharWidth(node, chars) {
+    var value = Math.max(1, Math.round(chars));
+    node.widthChars = value;
+    node.width = value * CHAR_PX;
+  }
+
+  function hostElement(node) {
+    if (!node) return null;
+    if (node.type === "frame") return stage.querySelector('.form-sheet[data-id="' + node.id + '"]');
+    return stage.querySelector('.control[data-id="' + node.id + '"]');
+  }
+
+  function dropBody(node) {
+    if (!node) return null;
+    if (node.type === "frame") {
+      var sheet = hostElement(node);
+      return sheet ? sheet.querySelector(".form-sheet-body") : null;
+    }
+    return hostElement(node);
+  }
+
+  function nearestLegalParent(childType, hint, frameFallback) {
+    var node = hint;
+    while (node) {
+      if (!adoptReason(childType, node)) return node;
+      if (node.type === "frame") break;
+      node = parentOfNode(node.id);
+    }
+    if (frameFallback && !adoptReason(childType, frameFallback)) return frameFallback;
+    return null;
+  }
+
+  function nodeFromPoint(clientX, clientY, ignoreIds) {
+    var ignore = ignoreIds || [];
+    var stacked = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [document.elementFromPoint(clientX, clientY)];
+    for (var i = 0; i < stacked.length; i += 1) {
+      var start = stacked[i];
+      if (!start || !start.closest) continue;
+      var hit = start.closest("[data-id]");
+      if (!hit || !stage.contains(hit)) continue;
+      var node = findNode(hit.getAttribute("data-id"));
+      if (!node) continue;
+      var skip = false;
+      for (var k = 0; k < ignore.length; k += 1) {
+        var moving = findNode(ignore[k]);
+        if (moving && (moving.id === node.id || containsId(moving, node.id))) skip = true;
+      }
+      if (skip) continue;
+      return node;
+    }
+    return null;
+  }
+
+  function localPointInParent(parent, clientX, clientY) {
+    var el = dropBody(parent);
+    if (!el) return { x: 0, y: 0 };
+    var rect = el.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.round((clientX - rect.left) / zoom)),
+      y: Math.max(0, Math.round((clientY - rect.top) / zoom))
+    };
+  }
+
+  function rowDirection(parent) {
+    return !!(parent && (parent.type === "commands" || parent.type === "buttonGroup"));
+  }
+
+  function visibleKids(parent, ignoreIds) {
+    var ignore = ignoreIds || [];
+    return (parent.children || []).filter(function (child) {
+      return ignore.indexOf(child.id) < 0;
+    });
+  }
+
+  function insertIndexAtPoint(parent, clientX, clientY, ignoreIds) {
+    var kids = visibleKids(parent, ignoreIds);
+    if (!kids.length) return 0;
+    var horizontal = rowDirection(parent);
+    for (var i = 0; i < kids.length; i += 1) {
+      var el = hostElement(kids[i]);
+      if (!el) continue;
+      var rect = el.getBoundingClientRect();
+      var mid = horizontal ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+      if ((horizontal ? clientX : clientY) < mid) return i;
+    }
+    return kids.length;
+  }
+
+  function absoluteInsertIndex(parent, visibleIndex, ignoreIds) {
+    var ignore = ignoreIds || [];
+    var seen = 0;
+    var list = parent.children || [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (ignore.indexOf(list[i].id) >= 0) continue;
+      if (seen === visibleIndex) return i;
+      seen += 1;
+    }
+    return list.length;
+  }
+
+  function clearDropHint() {
+    stage.querySelectorAll(".is-drop, .is-drop-bad").forEach(function (el) {
+      el.classList.remove("is-drop");
+      el.classList.remove("is-drop-bad");
+    });
+    layerTree.querySelectorAll(".is-drop, .is-drop-bad").forEach(function (el) {
+      el.classList.remove("is-drop");
+      el.classList.remove("is-drop-bad");
+    });
+    var line = document.getElementById("insert-line");
+    if (line) {
+      line.hidden = true;
+      line.style.cssText = "";
+    }
+  }
+
+  function paintInsertLine(parent, visibleIndex, ignoreIds) {
+    var line = document.getElementById("insert-line");
+    var host = dropBody(parent) || hostElement(parent);
+    if (!line || !host) return;
+    var kids = visibleKids(parent, ignoreIds);
+    var canvasRect = document.getElementById("canvas").getBoundingClientRect();
+    var hostRect = host.getBoundingClientRect();
+    var horizontal = rowDirection(parent);
+    var before = visibleIndex > 0 ? hostElement(kids[visibleIndex - 1]) : null;
+    var after = visibleIndex < kids.length ? hostElement(kids[visibleIndex]) : null;
+    line.hidden = false;
+    if (horizontal) {
+      var x = hostRect.left + 8;
+      if (before && after) x = (before.getBoundingClientRect().right + after.getBoundingClientRect().left) / 2;
+      else if (before) x = before.getBoundingClientRect().right + 2;
+      else if (after) x = after.getBoundingClientRect().left - 2;
+      line.style.left = x - canvasRect.left + "px";
+      line.style.top = hostRect.top - canvasRect.top + "px";
+      line.style.width = "2px";
+      line.style.height = Math.max(12, hostRect.height) + "px";
+    } else {
+      var y = hostRect.top + 8;
+      if (before && after) y = (before.getBoundingClientRect().bottom + after.getBoundingClientRect().top) / 2;
+      else if (before) y = before.getBoundingClientRect().bottom + 2;
+      else if (after) y = after.getBoundingClientRect().top - 2;
+      line.style.left = hostRect.left - canvasRect.left + "px";
+      line.style.top = y - canvasRect.top + "px";
+      line.style.width = Math.max(12, hostRect.width) + "px";
+      line.style.height = "2px";
+    }
+  }
+
+  function dropTargetAt(clientX, clientY, childType, ignoreIds) {
+    var hint = nodeFromPoint(clientX, clientY, ignoreIds);
+    var frame = hint
+      ? hint.type === "frame"
+        ? hint
+        : frameContaining(hint.id)
+      : frameUnderWorld(worldPoint(clientX, clientY));
+    var start = hint && (CONTAINERS[hint.type] || hint.type === "frame" || hint.type === "table" || hint.type === "pdf")
+      ? hint
+      : hint
+        ? parentOfNode(hint.id) || hint
+        : frame;
+    var parent = nearestLegalParent(childType, start, frame);
+    var reason = parent ? null : adoptReason(childType, start || frame);
+    if (!parent) {
+      return { parent: start || frame || null, reason: reason || "Нет законного родителя", index: 0, visibleIndex: 0 };
+    }
+    var visibleIndex = isFlowParent(parent) ? insertIndexAtPoint(parent, clientX, clientY, ignoreIds) : (parent.children || []).length;
+    return {
+      parent: parent,
+      reason: null,
+      visibleIndex: visibleIndex,
+      index: isFlowParent(parent) ? absoluteInsertIndex(parent, visibleIndex, ignoreIds) : (parent.children || []).length
+    };
+  }
+
+  function paintDropHint(target, ignoreIds) {
+    clearDropHint();
+    if (!target || !target.parent) return;
+    var el = hostElement(target.parent);
+    if (el) el.classList.add(target.reason ? "is-drop-bad" : "is-drop");
+    if (!target.reason && isFlowParent(target.parent)) paintInsertLine(target.parent, target.visibleIndex, ignoreIds);
+    if (statusCanvas) {
+      statusCanvas.textContent = target.reason
+        ? target.reason
+        : "Вставить в «" + parentKindLabel(target.parent) + "»";
+    }
+  }
+
+  function siblingList(node) {
+    if (!node) return [];
+    if (node.type === "frame") {
+      var located = pageOfFrame(node.id);
+      return located ? located.page.frames : [];
+    }
+    var parent = parentOfNode(node.id);
+    return parent && parent.children ? parent.children : [];
+  }
+
+  function reorderInList(list, ids, goal) {
+    if (!list || !ids.length) return false;
+    var moving = [];
+    var rest = [];
+    var firstMoving = -1;
+    list.forEach(function (item, index) {
+      if (ids.indexOf(item.id) >= 0) {
+        if (firstMoving < 0) firstMoving = index;
+        moving.push(item);
+      } else rest.push(item);
+    });
+    if (!moving.length || firstMoving < 0) return false;
+    var restBefore = 0;
+    for (var i = 0; i < firstMoving; i += 1) {
+      if (ids.indexOf(list[i].id) < 0) restBefore += 1;
+    }
+    var insertAt = goal === "start" ? 0 : goal === "end" ? rest.length : restBefore + goal;
+    if (insertAt < 0 || insertAt > rest.length) return false;
+    var next = rest.slice(0, insertAt).concat(moving, rest.slice(insertAt));
+    var same = next.length === list.length;
+    if (same) {
+      for (var n = 0; n < next.length; n += 1) if (next[n].id !== list[n].id) same = false;
+    }
+    if (same) return false;
+    list.length = 0;
+    for (var p = 0; p < next.length; p += 1) list.push(next[p]);
+    return true;
+  }
+
+  function moveSelectionOrder(goal) {
+    var nodes = selectionList();
+    if (!nodes.length) return;
+    var groups = [];
+    nodes.forEach(function (node) {
+      var located = node.type === "frame" ? pageOfFrame(node.id) : null;
+      var parent = node.type === "frame" ? null : parentOfNode(node.id);
+      var key = located ? "page:" + located.page.id : parent ? parent.id : "";
+      var group = null;
+      for (var i = 0; i < groups.length; i += 1) if (groups[i].key === key) group = groups[i];
+      if (!group) {
+        group = {
+          key: key,
+          list: located ? located.page.frames : parent && parent.children,
+          ids: []
+        };
+        groups.push(group);
+      }
+      group.ids.push(node.id);
+    });
+    var would = groups.some(function (group) {
+      if (!group.list) return false;
+      var copy = group.list.slice();
+      return reorderInList(copy, group.ids, goal);
+    });
+    if (!would) return;
+    remember();
+    groups.forEach(function (group) {
+      if (group.list) reorderInList(group.list, group.ids, goal);
+    });
+    statusNote = goal === "start" || goal === -1 ? "Порядок: раньше" : "Порядок: позже";
+    render();
+  }
+
+  function nudgeSelection(event) {
+    var nodes = selectionList();
+    if (!nodes.length) return;
+    var step = event.shiftKey ? NUDGE_LARGE : 1;
+    var dx = 0;
+    var dy = 0;
+    if (event.key === "ArrowLeft") dx = -step;
+    if (event.key === "ArrowRight") dx = step;
+    if (event.key === "ArrowUp") dy = -step;
+    if (event.key === "ArrowDown") dy = step;
+    if (!dx && !dy) return;
+    var parent = nodes[0].type === "frame" ? null : parentOfNode(nodes[0].id);
+    var sameFlow = parent && isFlowParent(parent) && parent.type !== "frame" && nodes.every(function (node) {
+      var owner = parentOfNode(node.id);
+      return owner && owner.id === parent.id;
+    });
+    if (sameFlow && !event.altKey) {
+      var horizontal = rowDirection(parent);
+      var dir = horizontal ? dx : dy;
+      if (!dir) return;
+      moveSelectionOrder(dir > 0 ? 1 : -1);
+      return;
+    }
+    var movable = nodes.filter(function (node) {
+      return node.type === "frame" || !isFlowChild(node);
+    });
+    if (!movable.length) return;
+    if (event.altKey) {
+      remember();
+      duplicateSelection({ silent: true });
+      movable = selectionList().filter(function (node) {
+        return node.type === "frame" || !isFlowChild(node);
+      });
+    } else remember();
+    movable.forEach(function (node) {
+      if (node.type === "frame") {
+        node.x = clampCanvas((node.x || 0) + dx);
+        node.y = clampCanvas((node.y || 0) + dy);
+      } else {
+        node.x = Math.max(0, (node.x || 0) + dx);
+        node.y = Math.max(0, (node.y || 0) + dy);
+      }
+    });
+    render();
   }
 
   function showPage(pageId) {
@@ -773,6 +1268,7 @@
     armedType = null;
     canvasTool = "cursor";
     activeDockGroup = null;
+    clearDropHint();
     syncArmed();
     renderPalette();
     renderStatus();
@@ -785,6 +1281,7 @@
     canvasTool = name;
     armedType = null;
     activeDockGroup = null;
+    clearDropHint();
     if (openDockGroup) closeDockMenu();
     else renderPalette();
     syncArmed();
@@ -829,9 +1326,15 @@
     return { x: left, y: top, width: Math.max(0, width), height: Math.max(0, height) };
   }
 
-  function addElement(type, parent, x, y, width, height) {
+  function addElement(type, parent, x, y, width, height, index) {
     var spec = TYPES[type];
     if (!spec || !parent) return false;
+    var reason = adoptReason(type, parent);
+    if (reason) {
+      statusNote = reason;
+      renderStatus();
+      return false;
+    }
     remember();
     nameCount[type] = (nameCount[type] || 0) + 1;
     var number = nameCount[type];
@@ -848,8 +1351,11 @@
     };
     if (typeof width === "number") element.width = width;
     if (typeof height === "number") element.height = height;
+    if (type === "input" && typeof width === "number") element.widthChars = Math.max(1, Math.round(width / CHAR_PX));
     nextSerial += 1;
-    parent.children.push(element);
+    if (!parent.children) parent.children = [];
+    if (typeof index === "number" && index >= 0 && index <= parent.children.length) parent.children.splice(index, 0, element);
+    else parent.children.push(element);
     focusSelection(element.id);
     render();
     return true;
@@ -950,6 +1456,7 @@
     if (node.font) style += "font-family:" + escapeHtml(node.font) + ";";
     if (paintColor(node.color)) style += "color:" + paintColor(node.color) + ";";
     if (style) style = ' style="' + style + '"';
+    var handles = node.id === selectedId && selectedIds.length === 1 ? resizeHandlesHtml() : "";
     return (
       '<div class="control ' +
       className +
@@ -964,6 +1471,7 @@
       node.id +
       '" tabindex="0">' +
       body +
+      handles +
       "</div>"
     );
   }
@@ -1067,7 +1575,9 @@
       return shell(
         node,
         "control-table",
-        titleHtml(node) + '<div class="fake-table"><div class="table-head">Колонка</div><div></div><div></div></div>'
+        titleHtml(node) +
+          '<div class="fake-table"><div class="table-head">Колонка</div><div></div><div></div></div>' +
+          (node.children.length ? childrenHtml(node, "", false) : "")
       );
     }
     if (kind === "group") return shell(node, "control-group", titleHtml(node) + childrenHtml(node, "В группе нет элементов", false));
@@ -1181,48 +1691,105 @@
     sheet.style.height = frame.height + "px";
   }
 
+  function applyNodeBox(node, el) {
+    if (!node || !el) return;
+    if (node.type === "frame") applyFrameBox(node, el);
+    else {
+      el.classList.add("is-sized");
+      if (typeof node.x === "number") el.style.left = node.x + "px";
+      if (typeof node.y === "number") el.style.top = node.y + "px";
+      if (typeof node.width === "number") el.style.width = node.width + "px";
+      if (typeof node.height === "number") el.style.height = node.height + "px";
+    }
+  }
+
+  function minNodeSize(node) {
+    if (node && node.type === "frame") return { w: 200, h: 120 };
+    if (node && usesCharWidth(node)) return { w: CHAR_PX, h: 16 };
+    return { w: 16, h: 16 };
+  }
+
   function resizeToPointer(event) {
     if (!resizeDrag) return;
     if (!resizeDrag.remembered) {
       remember();
       resizeDrag.remembered = true;
     }
+    var node = resizeDrag.node;
     var edge = resizeDrag.edge;
     var dx = (event.clientX - resizeDrag.startX) / zoom;
     var dy = (event.clientY - resizeDrag.startY) / zoom;
+    var fromCenter = event.altKey;
+    var keepRatio = event.shiftKey && resizeDrag.ratio;
     var x = resizeDrag.x;
     var y = resizeDrag.y;
-    var right = resizeDrag.x + resizeDrag.width;
-    var bottom = resizeDrag.y + resizeDrag.height;
+    var width = resizeDrag.width;
+    var height = resizeDrag.height;
     var has = function (part) {
       return edge.indexOf(part) !== -1;
     };
-    if (has("e")) right += dx;
-    if (has("w")) x += dx;
-    if (has("s")) bottom += dy;
-    if (has("n")) y += dy;
-    if (x < CANVAS_MIN) x = CANVAS_MIN;
-    if (y < CANVAS_MIN) y = CANVAS_MIN;
-    if (x > CANVAS_MAX) x = CANVAS_MAX;
-    if (y > CANVAS_MAX) y = CANVAS_MAX;
-    var width = right - x;
-    var height = bottom - y;
-    if (width < 200) {
-      if (has("w") && !has("e")) x = right - 200;
-      width = 200;
+    if (fromCenter) {
+      if (has("e") || has("w")) {
+        width = resizeDrag.width + (has("e") ? dx : -dx) * 2;
+        x = resizeDrag.x - (has("e") ? dx : -dx);
+      }
+      if (has("s") || has("n")) {
+        height = resizeDrag.height + (has("s") ? dy : -dy) * 2;
+        y = resizeDrag.y - (has("s") ? dy : -dy);
+      }
+    } else {
+      if (has("e")) width = resizeDrag.width + dx;
+      if (has("w")) {
+        x = resizeDrag.x + dx;
+        width = resizeDrag.width - dx;
+      }
+      if (has("s")) height = resizeDrag.height + dy;
+      if (has("n")) {
+        y = resizeDrag.y + dy;
+        height = resizeDrag.height - dy;
+      }
     }
-    if (height < 120) {
-      if (has("n") && !has("s")) y = bottom - 120;
-      height = 120;
+    if (keepRatio) {
+      var ratio = resizeDrag.ratio;
+      if (has("e") || has("w")) height = width / ratio;
+      else width = height * ratio;
+      if (fromCenter) {
+        x = resizeDrag.x + (resizeDrag.width - width) / 2;
+        y = resizeDrag.y + (resizeDrag.height - height) / 2;
+      } else {
+        if (has("w") && !has("e")) x = resizeDrag.x + resizeDrag.width - width;
+        if (has("n") && !has("s")) y = resizeDrag.y + resizeDrag.height - height;
+      }
     }
-    resizeDrag.frame.x = Math.round(x);
-    resizeDrag.frame.y = Math.round(y);
-    resizeDrag.frame.width = Math.round(width);
-    resizeDrag.frame.height = Math.round(height);
-    applyFrameBox(resizeDrag.frame, resizeDrag.sheet);
-    fitStage();
-    applyZoom();
-    syncCoordFields(resizeDrag.frame);
+    var min = minNodeSize(node);
+    if (width < min.w) {
+      if ((has("w") && !has("e")) || fromCenter) x = x + width - min.w;
+      width = min.w;
+    }
+    if (height < min.h) {
+      if ((has("n") && !has("s")) || fromCenter) y = y + height - min.h;
+      height = min.h;
+    }
+    if (node.type === "frame") {
+      if (x < CANVAS_MIN) x = CANVAS_MIN;
+      if (y < CANVAS_MIN) y = CANVAS_MIN;
+      if (x > CANVAS_MAX) x = CANVAS_MAX;
+      if (y > CANVAS_MAX) y = CANVAS_MAX;
+    } else {
+      if (x < 0) x = 0;
+      if (y < 0) y = 0;
+    }
+    node.x = Math.round(x);
+    node.y = Math.round(y);
+    node.width = Math.round(width);
+    node.height = Math.round(height);
+    if (usesCharWidth(node)) node.widthChars = Math.max(1, Math.round(node.width / CHAR_PX));
+    applyNodeBox(node, resizeDrag.el);
+    if (node.type === "frame") {
+      fitStage();
+      applyZoom();
+    }
+    syncCoordFields(node);
   }
 
   stage.addEventListener("pointerdown", function (event) {
@@ -1231,25 +1798,28 @@
     if (!handle || !stage.contains(handle)) return;
     event.preventDefault();
     event.stopPropagation();
-    var sheet = handle.closest(".form-sheet");
-    var frame = findNode(sheet.getAttribute("data-id"));
-    if (!frame) return;
-    focusSelection(frame.id);
+    var host = handle.closest(".control") || handle.closest(".form-sheet");
+    if (!host) return;
+    var node = findNode(host.getAttribute("data-id"));
+    if (!node) return;
+    var size = nodeSize(node);
+    focusSelection(node.id);
     markSelection();
     renderProperties();
     syncDocName();
     updateFrameActions();
     resizeDrag = {
       pointerId: event.pointerId,
-      frame: frame,
-      sheet: sheet,
+      node: node,
+      el: host,
       edge: handle.getAttribute("data-edge"),
       startX: event.clientX,
       startY: event.clientY,
-      x: frame.x,
-      y: frame.y,
-      width: frame.width,
-      height: frame.height
+      x: typeof node.x === "number" ? node.x : 0,
+      y: typeof node.y === "number" ? node.y : 0,
+      width: size.w,
+      height: size.h,
+      ratio: size.h ? size.w / size.h : 1
     };
     try {
       handle.setPointerCapture(event.pointerId);
@@ -1455,6 +2025,7 @@
     }
     bindCoords(nodes);
     bindSize(nodes);
+    bindMetricScrub(nodes);
     bindLaterProperties(nodes);
     var deleteButton = document.getElementById("delete-frame-prop");
     if (deleteButton) deleteButton.addEventListener("click", deleteSelectedFrame);
@@ -1463,6 +2034,9 @@
   function nodeSize(node) {
     var width = typeof node.width === "number" ? node.width : null;
     var height = typeof node.height === "number" ? node.height : null;
+    if (usesCharWidth(node) && typeof node.widthChars === "number" && width === null) {
+      width = node.widthChars * CHAR_PX;
+    }
     if (node.type !== "frame" && (width === null || height === null)) {
       var el = stage.querySelector('.control[data-id="' + node.id + '"]');
       if (el) {
@@ -1490,6 +2064,7 @@
   }
 
   function coordFields(nodes) {
+    var charMode = nodes.length && nodes.every(usesCharWidth);
     var xField = sameField(nodes, function (item) {
       return Math.round(typeof item.x === "number" ? item.x : 0);
     });
@@ -1497,7 +2072,7 @@
       return Math.round(typeof item.y === "number" ? item.y : 0);
     });
     var wField = sameField(nodes, function (item) {
-      return nodeSize(item).w;
+      return charMode ? charWidthOf(item) : nodeSize(item).w;
     });
     var hField = sameField(nodes, function (item) {
       return nodeSize(item).h;
@@ -1507,7 +2082,7 @@
       metricInput("prop-x", "X", xField) +
       metricInput("prop-y", "Y", yField) +
       '</div></div><div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
-      metricInput("prop-w", "Ширина", wField) +
+      metricInput("prop-w", charMode ? "Символы" : "Ширина", wField) +
       metricInput("prop-h", "Высота", hField) +
       "</div></div>"
     );
@@ -1558,6 +2133,7 @@
   function bindSize(nodes) {
     var wInput = document.getElementById("prop-w");
     var hInput = document.getElementById("prop-h");
+    var charMode = nodes.length && nodes.every(usesCharWidth);
     var noted = false;
     function write(axis, input) {
       var value = readCoord(input);
@@ -1569,30 +2145,94 @@
       }
       nodes.forEach(function (node) {
         var size = nodeSize(node);
-        if (axis === "w") node.width = value;
-        else node.height = value;
+        if (axis === "w") {
+          if (charMode && usesCharWidth(node)) applyCharWidth(node, value);
+          else node.width = value;
+        } else node.height = value;
         if (node.type !== "frame") {
           if (typeof node.width !== "number") node.width = size.w;
           if (typeof node.height !== "number") node.height = size.h;
         }
-        if (node.type === "frame") {
-          var sheet = stage.querySelector('.form-sheet[data-id="' + node.id + '"]');
-          if (sheet) applyFrameBox(node, sheet);
-        } else {
-          var control = stage.querySelector('.control[data-id="' + node.id + '"]');
-          if (control) {
-            control.classList.add("is-sized");
-            control.style.width = node.width + "px";
-            control.style.height = node.height + "px";
-          }
-        }
+        applyNodeBox(node, hostElement(node));
       });
+      if (nodes.some(function (node) { return node.type === "frame"; })) {
+        fitStage();
+        applyZoom();
+      }
     }
-    wInput.addEventListener("input", function () {
+    if (wInput) wInput.addEventListener("input", function () {
       write("w", wInput);
     });
-    hInput.addEventListener("input", function () {
+    if (hInput) hInput.addEventListener("input", function () {
       write("h", hInput);
+    });
+  }
+
+  function bindMetricScrub(nodes) {
+    function scrub(id, apply) {
+      var input = document.getElementById(id);
+      if (!input) return;
+      var label = input.previousElementSibling;
+      if (!label) return;
+      label.addEventListener("pointerdown", function (event) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        var startX = event.clientX;
+        var startVal = Number(input.value);
+        if (!isFinite(startVal)) startVal = 0;
+        var noted = false;
+        function move(ev) {
+          var next = Math.round(startVal + (ev.clientX - startX) / 2);
+          input.value = String(next);
+          if (!noted) {
+            remember();
+            noted = true;
+          }
+          apply(next);
+        }
+        function up() {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+        }
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      });
+    }
+    var charMode = nodes.length && nodes.every(usesCharWidth);
+    scrub("prop-x", function (value) {
+      nodes.forEach(function (node) {
+        node.x = node.type === "frame" ? clampCanvas(value) : Math.max(0, value);
+        applyNodeBox(node, hostElement(node));
+      });
+      if (nodes.some(function (node) { return node.type === "frame"; })) {
+        fitStage();
+        applyZoom();
+      }
+    });
+    scrub("prop-y", function (value) {
+      nodes.forEach(function (node) {
+        node.y = node.type === "frame" ? clampCanvas(value) : Math.max(0, value);
+        applyNodeBox(node, hostElement(node));
+      });
+      if (nodes.some(function (node) { return node.type === "frame"; })) {
+        fitStage();
+        applyZoom();
+      }
+    });
+    scrub("prop-w", function (value) {
+      if (value < 1) value = 1;
+      nodes.forEach(function (node) {
+        if (charMode && usesCharWidth(node)) applyCharWidth(node, value);
+        else node.width = value;
+        applyNodeBox(node, hostElement(node));
+      });
+    });
+    scrub("prop-h", function (value) {
+      if (value < 1) value = 1;
+      nodes.forEach(function (node) {
+        node.height = value;
+        applyNodeBox(node, hostElement(node));
+      });
     });
   }
 
@@ -2023,10 +2663,10 @@
     select(next.id);
   }
 
-  function duplicateSelection() {
+  function duplicateSelection(opts) {
     var nodes = selectionList();
     if (!nodes.length) return;
-    remember();
+    if (!opts || !opts.silent) remember();
     var dx = 16;
     var dy = 16;
     if (nodes.length === 1 && dupLink && dupLink.nextId === nodes[0].id) {
@@ -2071,14 +2711,29 @@
 
   function pasteSelection(mode) {
     if (!clipboard.length) return;
-    var parent = null;
     var target = selectedId ? findNode(selectedId) : null;
-    if (mode === "here" && menuPoint && findNode(menuPoint.frameId)) parent = findNode(menuPoint.frameId);
-    else if (target && target.type === "frame") parent = target;
-    else if (target && CONTAINERS[target.type]) parent = target;
-    else if (target) parent = parentOfNode(target.id) || frameContaining(target.id);
-    else parent = currentPage().frames[0] || null;
-    if (!parent) return;
+    var hint = null;
+    var frame = null;
+    if (mode === "here" && menuPoint && findNode(menuPoint.frameId)) {
+      frame = findNode(menuPoint.frameId);
+      hint = frame;
+    } else if (target && target.type === "frame") {
+      hint = target;
+      frame = target;
+    } else if (target) {
+      hint = CONTAINERS[target.type] ? target : parentOfNode(target.id) || target;
+      frame = frameContaining(target.id);
+    } else {
+      frame = currentPage().frames[0] || null;
+      hint = frame;
+    }
+    var firstType = clipboard[0] && clipboard[0].type;
+    var parent = firstType === "frame" ? null : nearestLegalParent(firstType, hint, frame);
+    if (firstType !== "frame" && !parent) {
+      statusNote = adoptReason(firstType, hint || frame) || "Нет законного родителя";
+      renderStatus();
+      return;
+    }
     remember();
     var minX = clipboard[0].x || 0;
     var minY = clipboard[0].y || 0;
@@ -2088,7 +2743,12 @@
     });
     var baseX = target ? target.x || 0 : 0;
     var baseY = target ? target.y || 0 : 0;
-    var created = clipboard.map(function (raw) {
+    var created = [];
+    clipboard.forEach(function (raw) {
+      if (raw.type !== "frame") {
+        var host = nearestLegalParent(raw.type, hint, frame);
+        if (!host) return;
+      }
       var copy = JSON.parse(JSON.stringify(raw));
       freshIdentity(copy);
       if (mode === "here" && menuPoint) {
@@ -2101,14 +2761,23 @@
         copy.x = (raw.x || 0) + 16;
         copy.y = (raw.y || 0) + 16;
       }
-      if (parent.type === "frame" || parent.children) {
-        if (parent.type === "frame" && copy.type === "frame") {
-          var located = pageOfFrame(parent.id);
-          if (located) located.page.frames.splice(located.index + 1, 0, copy);
-        } else parent.children.push(copy);
+      if (copy.type === "frame") {
+        var located = frame ? pageOfFrame(frame.id) : null;
+        if (located) located.page.frames.splice(located.index + 1, 0, copy);
+        else currentPage().frames.push(copy);
+      } else {
+        var host = nearestLegalParent(copy.type, hint, frame);
+        if (!host) return;
+        if (!host.children) host.children = [];
+        host.children.push(copy);
       }
-      return copy;
+      created.push(copy);
     });
+    if (!created.length) {
+      statusNote = "Нет законного родителя";
+      renderStatus();
+      return;
+    }
     selectedIds = created.map(function (item) {
       return item.id;
     });
@@ -2199,16 +2868,17 @@
     if (!placeDrag) return;
     if (placeDrag.marquee.parentNode) placeDrag.marquee.parentNode.removeChild(placeDrag.marquee);
     placeDrag = null;
+    clearDropHint();
   }
 
   viewport.addEventListener("pointerdown", function (event) {
     if (!armedType || canvasTool === "hand" || laterTool || previewOn || event.button !== 0) return;
-    if (event.target.closest(".control") || event.target.closest(".resize-handle")) return;
-    var body = event.target.closest(".form-sheet-body");
-    if (!body || !viewport.contains(body)) return;
-    var sheet = body.closest(".form-sheet");
+    if (event.target.closest(".resize-handle") || event.target.closest(".canvas-float") || event.target.closest(".ruler") || event.target.closest(".component-dock")) return;
+    var sheet = event.target.closest(".form-sheet");
+    if (!sheet || !viewport.contains(sheet)) return;
     var frame = findNode(sheet.getAttribute("data-id"));
     if (!frame) return;
+    var body = sheet.querySelector(".form-sheet-body") || sheet;
     var start = bodyPoint(event, body);
     var marquee = document.createElement("div");
     marquee.className = "place-marquee";
@@ -2221,9 +2891,12 @@
       type: armedType,
       startX: start.x,
       startY: start.y,
+      clientX: event.clientX,
+      clientY: event.clientY,
       marquee: marquee,
       moved: false
     };
+    paintDropHint(dropTargetAt(event.clientX, event.clientY, armedType, []), []);
     try {
       body.setPointerCapture(event.pointerId);
     } catch (error) {
@@ -2233,11 +2906,19 @@
   });
 
   window.addEventListener("pointermove", function (event) {
+    if (armedType && !placeDrag && canvasTool !== "hand" && !laterTool && !previewOn) {
+      if (viewport.contains(event.target) && !event.target.closest(".component-dock") && !event.target.closest(".canvas-float")) {
+        paintDropHint(dropTargetAt(event.clientX, event.clientY, armedType, []), []);
+      } else clearDropHint();
+    }
     if (!placeDrag || event.pointerId !== placeDrag.id) return;
     var point = bodyPoint(event, placeDrag.body);
     var box = placeBox(placeDrag, point.x, point.y);
     placeDrag.moved = box.width > 4 || box.height > 4;
+    placeDrag.clientX = event.clientX;
+    placeDrag.clientY = event.clientY;
     placeDrag.marquee.hidden = !placeDrag.moved;
+    paintDropHint(dropTargetAt(event.clientX, event.clientY, placeDrag.type, []), []);
     if (!placeDrag.moved) return;
     placeDrag.marquee.style.left = box.x + "px";
     placeDrag.marquee.style.top = box.y + "px";
@@ -2250,16 +2931,26 @@
     var drag = placeDrag;
     var point = bodyPoint(event, drag.body);
     var box = placeBox(drag, point.x, point.y);
+    var target = dropTargetAt(event.clientX, event.clientY, drag.type, []);
     cancelPlaceDrag();
+    clearDropHint();
     ignoreClickUntil = Date.now() + 400;
     if (!drag.type) return;
+    if (!target.parent || target.reason) {
+      statusNote = (target && target.reason) || "Нет законного родителя";
+      renderStatus();
+      return;
+    }
+    var local = localPointInParent(target.parent, event.clientX, event.clientY);
     var placed = false;
     if (drag.moved) {
       var width = Math.max(16, box.width);
       var height = Math.max(16, box.height);
-      placed = addElement(drag.type, drag.frame, box.x, box.y, width, height);
+      var origin = target.parent.type === "frame" ? { x: box.x, y: box.y } : local;
+      placed = addElement(drag.type, target.parent, origin.x, origin.y, width, height, target.index);
     } else {
-      placed = addElement(drag.type, drag.frame, Math.max(0, drag.startX), Math.max(0, drag.startY));
+      var click = target.parent.type === "frame" ? { x: Math.max(0, drag.startX), y: Math.max(0, drag.startY) } : local;
+      placed = addElement(drag.type, target.parent, click.x, click.y, undefined, undefined, target.index);
     }
     if (placed) selectCanvasTool("cursor");
   }
@@ -2735,6 +3426,25 @@
     moveDrag.clientY = clientY;
     moveDrag.moved = true;
     document.getElementById("canvas").classList.add("is-moving");
+    var ignore = moveDrag.items.map(function (item) { return item.node.id; });
+    var sampleType = moveDrag.items[0] && moveDrag.items[0].node.type;
+    if (sampleType && sampleType !== "frame") {
+      moveDrag.drop = dropTargetAt(clientX, clientY, sampleType, ignore);
+      if (moveDrag.drop && moveDrag.drop.parent && !moveDrag.drop.reason) {
+        var blockedReason = null;
+        moveDrag.items.forEach(function (item) {
+          var why = canMoveInto(item.node, moveDrag.drop.parent);
+          if (why && !blockedReason) blockedReason = why;
+        });
+        if (blockedReason) moveDrag.drop.reason = blockedReason;
+      }
+      paintDropHint(moveDrag.drop, ignore);
+    }
+    var flowMove = moveDrag.items.every(function (item) { return isFlowChild(item.node); });
+    if (flowMove) {
+      clearAlignGuides();
+      return;
+    }
     var placed = moveDrag.items.map(function (item) {
       var size = nodeSize(item.node);
       return { item: item, x: Math.round(item.x + dx), y: Math.round(item.y + dy), w: size.w, h: size.h };
@@ -2784,9 +3494,10 @@
     var wInput = document.getElementById("prop-w");
     var hInput = document.getElementById("prop-h");
     var size = nodeSize(node);
+    var charMode = usesCharWidth(node);
     if (xInput && document.activeElement !== xInput) xInput.value = String(node.x);
     if (yInput && document.activeElement !== yInput) yInput.value = String(node.y);
-    if (wInput && document.activeElement !== wInput) wInput.value = String(size.w);
+    if (wInput && document.activeElement !== wInput) wInput.value = String(charMode ? charWidthOf(node) : size.w);
     if (hInput && document.activeElement !== hInput) hInput.value = String(size.h);
   }
 
@@ -2870,15 +3581,68 @@
     applyDragPosition(event.clientX, event.clientY, event.ctrlKey);
   });
 
+  function adoptMany(nodes, parent, visibleIndex) {
+    if (!parent || !nodes.length) return false;
+    for (var i = 0; i < nodes.length; i += 1) {
+      if (canMoveInto(nodes[i], parent)) return false;
+    }
+    nodes.forEach(function (node) {
+      var current = parentOfNode(node.id);
+      if (current && current.id === parent.id) return;
+      removeNode(node.id);
+    });
+    if (!parent.children) parent.children = [];
+    var ids = {};
+    nodes.forEach(function (node) { ids[node.id] = true; });
+    var rest = parent.children.filter(function (child) { return !ids[child.id]; });
+    if (visibleIndex < 0) visibleIndex = 0;
+    if (visibleIndex > rest.length) visibleIndex = rest.length;
+    var next = rest.slice(0, visibleIndex).concat(nodes, rest.slice(visibleIndex));
+    parent.children.length = 0;
+    next.forEach(function (item) { parent.children.push(item); });
+    return true;
+  }
+
   function endMoveDrag(event) {
     if (!moveDrag || event.pointerId !== moveDrag.id) return;
-    var moved = moveDrag.moved;
+    var drag = moveDrag;
+    var moved = drag.moved;
     moveDrag = null;
     clearAlignGuides();
+    clearDropHint();
     document.getElementById("canvas").classList.remove("is-moving");
     if (!moved) return;
     ignoreClickUntil = Date.now() + 400;
-    renderProperties();
+    var drop = drag.drop;
+    var items = drag.items;
+    var nodes = items.map(function (item) { return item.node; });
+    var flowMove = nodes.every(isFlowChild);
+    if (drop && drop.reason) {
+      items.forEach(function (item) {
+        item.node.x = item.x;
+        item.node.y = item.y;
+      });
+      statusNote = drop.reason;
+      render();
+      return;
+    }
+    if (drop && drop.parent && nodes.every(function (node) { return node.type !== "frame"; })) {
+      var sameParent = nodes.every(function (node) {
+        var current = parentOfNode(node.id);
+        return current && current.id === drop.parent.id;
+      });
+      if (!sameParent || (flowMove && isFlowParent(drop.parent))) {
+        adoptMany(nodes, drop.parent, drop.visibleIndex);
+        var local = localPointInParent(drop.parent, drag.clientX, drag.clientY);
+        nodes.forEach(function (node, offset) {
+          if (drop.parent.type === "frame") {
+            node.x = local.x + offset * 8;
+            node.y = local.y + offset * 8;
+          }
+        });
+      }
+    }
+    render();
     if (altHeld) renderMeasures();
   }
 
@@ -3211,6 +3975,18 @@
     if (event.key === "Enter") {
       event.preventDefault();
       selectRelative(event.shiftKey ? "parent" : "child");
+      return;
+    }
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      nudgeSelection(event);
+      return;
+    }
+    if (event.code === "BracketLeft" || event.code === "BracketRight") {
+      event.preventDefault();
+      var later = event.code === "BracketRight";
+      if (commandKey(event)) moveSelectionOrder(later ? "end" : "start");
+      else moveSelectionOrder(later ? 1 : -1);
       return;
     }
     if (event.key !== "Delete" && event.key !== "Backspace") return;
