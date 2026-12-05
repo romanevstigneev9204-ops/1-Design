@@ -129,13 +129,16 @@ export function renderProperties() {
         renderOneCSections(nodes, inspectorKind) +
         laterPropertyExtra(nodes);
     } else {
+      var laterNote = spec && !ONE_C_INSPECTOR[node.type] && !buttons
+        ? "Свойства этого вида будут добавлены позже"
+        : view;
       dom.propertiesMount.innerHTML =
         '<div class="prop-head">' +
         '<h3 class="properties-kind">' +
         escapeHtml(kind) +
         "</h3>" +
         '<p class="properties-note">' +
-        escapeHtml(view) +
+        escapeHtml(laterNote) +
         "</p>" +
         "</div>" +
         propSection("Положение", positionFields(nodes)) +

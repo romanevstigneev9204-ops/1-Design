@@ -5,7 +5,13 @@ import { addFrame } from "../model/document.js";
 import { state } from "../state.js";
 import { escapeHtml } from "../util.js";
 
-export var DOCK_GROUPS = ["Поля", "Группы", "Кнопки", "Таблица", "Декорации", "Дополнения"];
+export var DOCK_GROUP_ORDER = ["Поля", "Группы", "Кнопки", "Таблица", "Декорации", "Дополнения"];
+
+export var DOCK_GROUPS = DOCK_GROUP_ORDER.filter(function (name) {
+    return CATALOG.some(function (item) {
+      return item.group === name;
+    });
+  });
 
 export function dockIcon(item) {
     return ICONS[item.icon] || ICONS.form;
@@ -26,6 +32,7 @@ export function closeDockMenu() {
 
 export function groupCurrentItem(name) {
     var items = itemsInGroup(name);
+    if (!items.length) return null;
     var lastId = state.dockLastType && state.dockLastType[name];
     var current = items[0];
     for (var i = 0; i < items.length; i += 1) {
@@ -36,6 +43,10 @@ export function groupCurrentItem(name) {
 
 export function openDockMenu(name) {
     var items = itemsInGroup(name);
+    if (!items.length) {
+      closeDockMenu();
+      return;
+    }
     state.openDockGroup = name;
     state.activeDockGroup = name;
     renderPalette();
@@ -116,6 +127,7 @@ export function renderPalette() {
       '<span class="dock-sep" aria-hidden="true"></span>';
     dom.paletteMount.innerHTML = tools + DOCK_GROUPS.map(function (name) {
       var main = groupCurrentItem(name);
+      if (!main) return "";
       var open = state.openDockGroup === name;
       var selected = state.armedType === main.id;
       return (

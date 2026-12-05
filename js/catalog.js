@@ -28,7 +28,7 @@ export var ICONS = {
     form: svg('<rect x="2" y="1.75" width="12" height="12.5" rx="1.5"></rect><path d="M2 5.25h12"></path>')
   };
 
-export var CATALOG = [
+export var ALL_KINDS = [
     { group: "Поля", id: "input", label: "Поле ввода", view: "ПолеВвода", canvas: "field", icon: "field" },
     { group: "Поля", id: "labelField", label: "Поле надписи", view: "ПолеНадписи", canvas: "labelField", icon: "label" },
     { group: "Поля", id: "checkbox", label: "Поле флажка", view: "ПолеФлажка", canvas: "checkbox", icon: "check" },
@@ -117,6 +117,21 @@ export var ONE_C_INSPECTOR = {
     page: { title: "Вкладка 1С", note: "Страница группы страниц" }
   };
 
-CATALOG.forEach(function (item) {
+export var PALETTE_KINDS = {
+    checkbox: true,
+    radio: true,
+    calendar: true,
+    group: true,
+    page: true,
+    button: true,
+    hyperlink: true,
+    table: true
+  };
+
+export var CATALOG = ALL_KINDS.filter(function (item) {
+    return PALETTE_KINDS[item.id];
+  });
+
+ALL_KINDS.forEach(function (item) {
     TYPES[item.id] = item;
   });

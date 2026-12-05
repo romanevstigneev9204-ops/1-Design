@@ -226,6 +226,14 @@ export function dropTargetAt(clientX, clientY, childType, ignoreIds) {
         ? parentOfNode(hint.id) || hint
         : frame;
     var parent = nearestLegalParent(childType, start, frame);
+    if (!parent && childType === "page") {
+      var wrapHost = start;
+      while (wrapHost && wrapHost.type !== "frame" && wrapHost.type !== "group") {
+        wrapHost = parentOfNode(wrapHost.id);
+      }
+      if (!wrapHost && frame) wrapHost = frame;
+      if (wrapHost && (wrapHost.type === "frame" || wrapHost.type === "group")) parent = wrapHost;
+    }
     var reason = parent ? null : adoptReason(childType, start || frame);
     if (!parent) {
       return { parent: start || frame || null, reason: reason || "Нет законного родителя", index: 0, visibleIndex: 0 };

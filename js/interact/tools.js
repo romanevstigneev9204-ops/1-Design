@@ -1,4 +1,4 @@
-import { TYPES } from "../catalog.js";
+import { PALETTE_KINDS, TYPES } from "../catalog.js";
 import { clearMeasures, renderMeasures } from "../chrome/rulers-guides.js";
 import { dom } from "../dom.js";
 import { clearDropHint } from "../model/parent.js";
@@ -50,7 +50,7 @@ export function selectCanvasTool(name) {
   }
 
 export function armTool(type) {
-    if (!TYPES[type]) return;
+    if (!TYPES[type] || !PALETTE_KINDS[type]) return;
     state.spaceHold = null;
     state.laterTool = null;
     state.linkFromId = null;

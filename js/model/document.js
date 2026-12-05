@@ -148,15 +148,36 @@ export function cloneNode(node) {
     return copy;
   }
 
-export function addElement(type, parent, x, y, width, height, index) {
+export function addElement(type, parent, x, y, width, height, index, options) {
     var spec = TYPES[type];
     if (!spec || !parent) return false;
+    var silent = options && options.silent;
+    if (type === "page" && parent.type !== "pages") {
+      if (parent.type !== "frame" && parent.type !== "group") {
+        state.statusNote = adoptReason(type, parent) || "Страница встаёт только внутрь группы «Страницы»";
+        return false;
+      }
+      if (!silent) remember();
+      var wrap = { silent: true };
+      var pagesParent = null;
+      (parent.children || []).forEach(function (child) {
+        if (child.type === "pages") pagesParent = child;
+      });
+      if (!pagesParent) {
+        if (!addElement("pages", parent, x, y, undefined, undefined, index, wrap)) return false;
+        (parent.children || []).forEach(function (child) {
+          if (child.type === "pages") pagesParent = child;
+        });
+      }
+      if (!pagesParent) return false;
+      return addElement("page", pagesParent, x, y, width, height, undefined, wrap);
+    }
     var reason = adoptReason(type, parent);
     if (reason) {
       state.statusNote = reason;
       return false;
     }
-    remember();
+    if (!silent) remember();
     state.nameCount[type] = (state.nameCount[type] || 0) + 1;
     var number = state.nameCount[type];
     var element = {
