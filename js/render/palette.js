@@ -27,6 +27,10 @@ export function closeDockMenu() {
     state.openDockGroup = null;
     dom.dockMenu.hidden = true;
     dom.dockMenu.innerHTML = "";
+    dom.dockMenu.style.left = "";
+    dom.dockMenu.style.top = "";
+    dom.dockMenu.style.bottom = "";
+    dom.dockMenu.style.maxHeight = "";
     renderPalette();
   }
 
@@ -72,20 +76,22 @@ export function openDockMenu(name) {
         })
         .join("");
     var tool = dom.paletteMount.querySelector('.dock-tool[data-group="' + name + '"]');
-    var canvasRect = document.getElementById("canvas").getBoundingClientRect();
+    var dock = dom.dockRoot || tool.closest(".component-dock");
+    var view = document.getElementById("canvas-viewport") || document.getElementById("canvas");
+    var viewRect = view.getBoundingClientRect();
     var toolRect = tool.getBoundingClientRect();
-    var maxH = Math.max(120, toolRect.top - canvasRect.top - 10);
+    var dockRect = dock.getBoundingClientRect();
+    var gap = 6;
+    var maxH = Math.max(120, Math.floor(dockRect.top - viewRect.top - gap));
+    dom.dockMenu.style.top = "auto";
+    dom.dockMenu.style.bottom = "calc(100% + " + gap + "px)";
     dom.dockMenu.style.maxHeight = maxH + "px";
     dom.dockMenu.hidden = false;
     var width = dom.dockMenu.offsetWidth || 240;
-    var height = Math.min(dom.dockMenu.offsetHeight || 40, maxH);
-    var left = toolRect.left;
-    if (left + width > canvasRect.right - 8) left = canvasRect.right - 8 - width;
-    if (left < canvasRect.left + 8) left = canvasRect.left + 8;
-    var top = toolRect.top - height - 6;
-    if (top < canvasRect.top + 8) top = canvasRect.top + 8;
-    dom.dockMenu.style.left = left + "px";
-    dom.dockMenu.style.top = top + "px";
+    var left = toolRect.left - dockRect.left;
+    if (left + width > dockRect.width - 4) left = Math.max(4, dockRect.width - width - 4);
+    if (left < 4) left = 4;
+    dom.dockMenu.style.left = Math.round(left) + "px";
     dom.dockMenu.querySelectorAll("[data-type]").forEach(function (button) {
       button.addEventListener("click", function () {
         armTool(button.getAttribute("data-type"));
