@@ -32,6 +32,14 @@ import { bindLater } from "./later/index.js";
 import { bindTheme } from "./chrome/theme.js";
 import { bindSidebar } from "./chrome/sidebar.js";
 
+function hidePreloader() {
+  var el = document.getElementById("app-preloader");
+  document.documentElement.classList.add("is-app-ready");
+  if (!el) return;
+  el.setAttribute("aria-busy", "false");
+  el.hidden = true;
+}
+
 function boot() {
   bindDom();
   bindLayers();
@@ -63,3 +71,6 @@ function boot() {
 }
 
 boot();
+requestAnimationFrame(function () {
+  requestAnimationFrame(hidePreloader);
+});
