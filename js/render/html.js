@@ -1,5 +1,5 @@
 import { state } from "../state.js";
-import { childrenAlignClass, clientHides, escapeHtml, groupCollapsed, groupingOf, isFlowChild, isLocked, paintColor, shownTitle } from "../util.js";
+import { childrenAlignClass, clientHides, escapeHtml, groupCollapsed, groupingOf, hugsContent, isFlowChild, isLocked, paintColor, shownTitle } from "../util.js";
 import { resizeHandlesHtml } from "./canvas.js";
 import { renderControls } from "./controls.js";
 
@@ -30,7 +30,8 @@ export function childrenHtml(node, emptyText) {
 
 export function shell(node, className, body) {
     var selected = node.id === state.selectedId ? " is-selected" : "";
-    var sized = typeof node.width === "number" || typeof node.height === "number";
+    var hug = hugsContent(node);
+    var sized = !hug && (typeof node.width === "number" || typeof node.height === "number");
     var flags = "";
     if (node.suggested) flags += " is-suggested";
     if (node.condition) flags += " has-condition";
@@ -43,6 +44,7 @@ export function shell(node, className, body) {
     if (clientHides(node)) flags += " is-client-off";
     if (isFlowChild(node)) flags += " is-flow";
     if (isLocked(node) && node.type !== "frame") flags += " is-locked";
+    if (hug) flags += " is-hug";
     if (node.stretchH === "yes") flags += " is-fill-h";
     if (node.stretchV === "yes") flags += " is-fill-v";
     if (node.pagesDisplay === "left") flags += " is-pages-left";
@@ -54,8 +56,8 @@ export function shell(node, className, body) {
     if (!flow && typeof node.x === "number" && typeof node.y === "number") {
       style = "left:" + node.x + "px;top:" + node.y + "px";
     }
-    if (node.stretchH !== "yes" && typeof node.width === "number") style += (style ? ";" : "") + "width:" + node.width + "px";
-    if (node.stretchV !== "yes" && typeof node.height === "number") style += (style ? ";" : "") + "height:" + node.height + "px";
+    if (!hug && node.stretchH !== "yes" && typeof node.width === "number") style += (style ? ";" : "") + "width:" + node.width + "px";
+    if (!hug && node.stretchV !== "yes" && typeof node.height === "number") style += (style ? ";" : "") + "height:" + node.height + "px";
     if (node.font) style += (style ? ";" : "") + "font-family:" + escapeHtml(node.font);
     if (paintColor(node.color)) style += (style ? ";" : "") + "color:" + paintColor(node.color);
     if (style) style = ' style="' + style + '"';

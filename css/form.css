@@ -195,7 +195,8 @@
   overflow: visible;
 }
 
-.form-sheet-body > .control-group:not(.is-fill-h) {
+.form-sheet-body > .control-group:not(.is-fill-h):not(.is-sized),
+.form-sheet-body > .control.is-hug:not(.is-fill-h) {
   width: max-content;
   min-width: max-content;
   max-width: none;

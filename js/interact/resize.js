@@ -5,16 +5,23 @@ import { applyNodeBox, fitStage } from "../render/canvas.js";
 import { markSelection, syncDocName, updateFrameActions } from "../render/chrome.js";
 import { renderProperties, syncCoordFields } from "../render/properties.js";
 import { state } from "../state.js";
-import { CANVAS_MAX, CANVAS_MIN, CHAR_PX, hostElement, isFlowChild, isFlowParent, isLocked, minNodeSize, MULTI_MIN_H, nodeSize, usesCharWidth } from "../util.js";
+import { CANVAS_MAX, CANVAS_MIN, CHAR_PX, canHugContent, hostElement, hugsContent, isFlowChild, isFlowParent, isLocked, minNodeSize, MULTI_MIN_H, nodeSize, setHugContent, usesCharWidth } from "../util.js";
 import { applyZoom } from "./camera.js";
 
 export function resizeToPointer(event) {
     if (!state.resizeDrag) return;
+    var node = state.resizeDrag.node;
+    var startDx = (event.clientX - state.resizeDrag.startX) / state.zoom;
+    var startDy = (event.clientY - state.resizeDrag.startY) / state.zoom;
     if (!state.resizeDrag.remembered) {
+      if (Math.abs(startDx) < 0.5 && Math.abs(startDy) < 0.5) return;
       remember();
       state.resizeDrag.remembered = true;
+      if (canHugContent(node) && hugsContent(node)) {
+        setHugContent(node, false);
+        applyNodeBox(node, state.resizeDrag.el);
+      }
     }
-    var node = state.resizeDrag.node;
     var edge = state.resizeDrag.edge;
     var dx = (event.clientX - state.resizeDrag.startX) / state.zoom;
     var dy = (event.clientY - state.resizeDrag.startY) / state.zoom;
@@ -101,6 +108,10 @@ export function resizeToPointer(event) {
 
 export function hugNode(node) {
     if (!node) return;
+    if (canHugContent(node)) {
+      setHugContent(node, true);
+      return;
+    }
     if (node.type === "frame") {
       var sheet = hostElement(node);
       var body = sheet ? sheet.querySelector(".form-sheet-body") : null;

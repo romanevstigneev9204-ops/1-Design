@@ -9,7 +9,7 @@ import { paintTitles } from "../render/html.js";
 import { renderPalette } from "../render/palette.js";
 import { bindSelect, bindText, fieldRow, renderProperties, sameField, selectBox } from "../render/properties.js";
 import { state } from "../state.js";
-import { CANVAS_MIN, canvasOffset, escapeHtml, parentLabel, worldPoint } from "../util.js";
+import { CANVAS_MIN, canvasOffset, canHugContent, escapeHtml, hugsContent, parentLabel, setHugContent, worldPoint } from "../util.js";
 
 export var LINKABLE = { button: true, commandButton: true, hyperlink: true, commandHyperlink: true };
 
@@ -365,7 +365,10 @@ export function pasteProperties() {
       node.visible = state.styleClip.visible;
       node.enabled = state.styleClip.enabled;
       node.titlePosition = state.styleClip.titlePosition;
-      if (typeof state.styleClip.width === "number") node.width = state.styleClip.width;
+      if (typeof state.styleClip.width === "number") {
+        if (canHugContent(node) && hugsContent(node)) setHugContent(node, false);
+        node.width = state.styleClip.width;
+      }
     });
     state.statusNote = "Свойства вставлены. Вид, имя, заголовок и путь к данным не менялись";
     render();

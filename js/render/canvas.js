@@ -6,7 +6,7 @@ import { renderPins } from "../later/index.js";
 import { pageExtras } from "../model/persist.js";
 import { currentPage } from "../model/tree.js";
 import { state } from "../state.js";
-import { CANVAS_SIZE, canvasOffset, isFlowChild } from "../util.js";
+import { CANVAS_SIZE, canvasOffset, hugsContent, isFlowChild } from "../util.js";
 import { renderControls } from "./controls.js";
 import { paintTitles, titleHtml } from "./html.js";
 
@@ -83,7 +83,9 @@ export function applyNodeBox(node, el) {
     if (!node || !el) return;
     if (node.type === "frame") applyFrameBox(node, el);
     else {
-      el.classList.add("is-sized");
+      var hug = hugsContent(node);
+      el.classList.toggle("is-hug", hug);
+      el.classList.toggle("is-sized", !hug && (typeof node.width === "number" || typeof node.height === "number"));
       if (!isFlowChild(node)) {
         if (typeof node.x === "number") el.style.left = node.x + "px";
         if (typeof node.y === "number") el.style.top = node.y + "px";
@@ -91,9 +93,9 @@ export function applyNodeBox(node, el) {
         el.style.left = "";
         el.style.top = "";
       }
-      if (node.stretchH === "yes") el.style.width = "";
+      if (hug || node.stretchH === "yes") el.style.width = "";
       else if (typeof node.width === "number") el.style.width = node.width + "px";
-      if (node.stretchV === "yes") el.style.height = "";
+      if (hug || node.stretchV === "yes") el.style.height = "";
       else if (typeof node.height === "number") el.style.height = node.height + "px";
     }
   }

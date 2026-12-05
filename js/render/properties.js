@@ -8,7 +8,7 @@ import { applyElementName, nameTaken } from "../model/document.js";
 import { remember } from "../model/history.js";
 import { currentPage, selectionList } from "../model/tree.js";
 import { state } from "../state.js";
-import { applyCharWidth, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, identValid, isFlowChild, MULTI_MIN_H, nodeSize, usesCharWidth } from "../util.js";
+import { applyCharWidth, canHugContent, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, hugsContent, identValid, isFlowChild, MULTI_MIN_H, nodeSize, setHugContent, usesCharWidth } from "../util.js";
 import { applyFrameBox, applyNodeBox, fitStage } from "./canvas.js";
 import { markSelection, render, renderStatus, showRefuse, syncDocName } from "./chrome.js";
 import { paintTitles } from "./html.js";
@@ -198,12 +198,22 @@ export function coordFields(nodes) {
         metricInput("prop-x", "X", xField) +
         metricInput("prop-y", "Y", yField) +
         "</div></div>";
+    var hugHosts = nodes.filter(canHugContent);
+    var hugRow = "";
+    if (hugHosts.length && hugHosts.length === nodes.length) {
+      var hug = sameField(nodes, function (item) { return hugsContent(item) ? "yes" : "no"; });
+      hugRow = fieldRow(
+        "Обнять контент",
+        selectBox("prop-hug", hug.value || "yes", [["yes", "Да"], ["no", "Нет"]], hug.mixed)
+      );
+    }
     return (
       coords +
       '<div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
       metricInput("prop-w", charMode ? "Символы" : "Ширина", wField) +
       metricInput("prop-h", "Высота", hField) +
-      "</div></div>"
+      "</div></div>" +
+      hugRow
     );
   }
 
@@ -265,6 +275,7 @@ export function bindSize(nodes) {
       }
       nodes.forEach(function (node) {
         var size = nodeSize(node);
+        if (canHugContent(node) && hugsContent(node)) setHugContent(node, false);
         if (axis === "w") {
           if (charMode && usesCharWidth(node)) applyCharWidth(node, value);
           else node.width = value;
@@ -275,6 +286,7 @@ export function bindSize(nodes) {
         }
         applyNodeBox(node, hostElement(node));
       });
+      syncHugSelect(nodes);
       if (nodes.some(function (node) { return node.type === "frame"; })) {
         fitStage();
         applyZoom();
@@ -342,18 +354,31 @@ export function bindMetricScrub(nodes) {
     scrub("prop-w", function (value) {
       if (value < 1) value = 1;
       nodes.forEach(function (node) {
+        if (canHugContent(node) && hugsContent(node)) setHugContent(node, false);
         if (charMode && usesCharWidth(node)) applyCharWidth(node, value);
         else node.width = value;
         applyNodeBox(node, hostElement(node));
       });
+      syncHugSelect(nodes);
     });
     scrub("prop-h", function (value) {
       if (value < 1) value = 1;
       nodes.forEach(function (node) {
+        if (canHugContent(node) && hugsContent(node)) setHugContent(node, false);
         node.height = value;
         applyNodeBox(node, hostElement(node));
       });
+      syncHugSelect(nodes);
     });
+  }
+
+export function syncHugSelect(nodes) {
+    var hugInput = document.getElementById("prop-hug");
+    if (!hugInput || document.activeElement === hugInput) return;
+    var list = nodes || [];
+    if (!list.length || !list.every(canHugContent)) return;
+    var hug = sameField(list, function (item) { return hugsContent(item) ? "yes" : "no"; });
+    hugInput.value = hug.mixed ? "" : hug.value;
   }
 
 export function syncCoordFields(node) {
@@ -367,6 +392,7 @@ export function syncCoordFields(node) {
     if (yInput && document.activeElement !== yInput) yInput.value = String(node.y);
     if (wInput && document.activeElement !== wInput) wInput.value = String(charMode ? charWidthOf(node) : size.w);
     if (hInput && document.activeElement !== hInput) hInput.value = String(size.h);
+    if (node) syncHugSelect([node]);
   }
 
 export function fieldRow(label, inner) {
@@ -498,11 +524,18 @@ export function platformPropertyRows(nodes) {
   }
 
 export function bindPlatformProperties(nodes) {
+    bindSelect("prop-hug", function (value) {
+      nodes.forEach(function (node) {
+        setHugContent(node, value === "yes");
+      });
+    });
     bindSelect("prop-grouping", function (value) {
       nodes.forEach(function (node) {
         node.grouping = value;
-        delete node.width;
-        delete node.height;
+        if (hugsContent(node)) {
+          delete node.width;
+          delete node.height;
+        }
       });
     });
     bindSelect("prop-display", function (value) {

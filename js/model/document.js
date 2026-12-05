@@ -187,6 +187,9 @@ export function addElement(type, parent, x, y, width, height, index) {
       element.stretchH = "auto";
       element.stretchV = "auto";
     }
+    if (FLOW_TYPES[type]) {
+      element.hugContent = typeof width !== "number" && typeof height !== "number";
+    }
     if (type === "group") {
       element.display = "normal";
       element.behavior = "usual";

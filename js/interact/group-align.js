@@ -32,13 +32,9 @@ export function suggestGroups() {
     clusters.forEach(function (cluster) {
       var minX = Infinity;
       var minY = Infinity;
-      var maxX = 0;
-      var maxY = 0;
       cluster.forEach(function (child) {
         minX = Math.min(minX, child.x || 0);
         minY = Math.min(minY, child.y || 0);
-        maxX = Math.max(maxX, (child.x || 0) + (child.width || 260));
-        maxY = Math.max(maxY, (child.y || 0) + (child.height || 36));
       });
       state.nameCount.group = (state.nameCount.group || 0) + 1;
       var group = {
@@ -50,15 +46,14 @@ export function suggestGroups() {
         view: "ОбычнаяГруппа",
         x: minX,
         y: minY,
-        width: Math.max(80, maxX - minX),
-        height: Math.max(40, maxY - minY),
         children: [],
         suggested: true,
         grouping: cluster.length >= 2 && Math.abs((cluster[cluster.length - 1].x || 0) - (cluster[0].x || 0)) > 48 ? "horizontal" : "vertical",
         display: "normal",
         behavior: "usual",
         showTitle: true,
-        childGap: 8
+        childGap: 8,
+        hugContent: true
       };
       state.nextSerial += 1;
       cluster.forEach(function (child) {
@@ -166,6 +161,7 @@ export function groupSelection() {
       childGap: 8,
       stretchH: "auto",
       stretchV: "auto",
+      hugContent: true,
       children: []
     };
     state.nextSerial += 1;

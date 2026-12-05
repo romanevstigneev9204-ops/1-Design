@@ -250,14 +250,40 @@ export function minNodeSize(node) {
     return { w: 16, h: 16 };
   }
 
+export function hugsContent(node) {
+    if (!node || node.type === "frame") return false;
+    if (node.hugContent === true) return true;
+    if (node.hugContent === false) return false;
+    return !!(FLOW_TYPES[node.type] && typeof node.width !== "number" && typeof node.height !== "number");
+  }
+
+export function canHugContent(node) {
+    if (!node || node.type === "frame") return false;
+    if (node.type === "group") return true;
+    return !!FLOW_TYPES[node.type];
+  }
+
+export function setHugContent(node, on) {
+    if (!canHugContent(node)) return;
+    if (on) {
+      node.hugContent = true;
+      delete node.width;
+      delete node.height;
+      return;
+    }
+    keepLaidOutSize(node);
+    node.hugContent = false;
+  }
+
 export function nodeSize(node) {
-    var width = typeof node.width === "number" ? node.width : null;
-    var height = typeof node.height === "number" ? node.height : null;
+    var hug = hugsContent(node);
+    var width = !hug && typeof node.width === "number" ? node.width : null;
+    var height = !hug && typeof node.height === "number" ? node.height : null;
     if (usesCharWidth(node) && typeof node.widthChars === "number" && width === null) {
       width = node.widthChars * CHAR_PX;
     }
     if (node.type !== "frame" && (width === null || height === null)) {
-      var el = dom.stage.querySelector('.control[data-id="' + node.id + '"]');
+      var el = hostElement(node);
       if (el) {
         if (width === null) width = el.offsetWidth;
         if (height === null) height = el.offsetHeight;

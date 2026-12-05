@@ -179,10 +179,20 @@
   max-width: 100%;
 }
 
-.control-group:not(.is-fill-h) {
+.control-group:not(.is-fill-h):not(.is-sized),
+.control.is-hug:not(.is-fill-h) {
   width: max-content;
   min-width: max-content;
   max-width: none;
+}
+
+.control.is-hug:not(.is-fill-v) {
+  height: max-content;
+  min-height: min-content;
+}
+
+.control-group.is-sized:not(.is-hug):not(.is-fill-h) {
+  min-width: 0;
 }
 
 .fake-table {
