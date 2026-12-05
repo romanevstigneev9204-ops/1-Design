@@ -38,12 +38,15 @@ document.addEventListener("keydown", function (event) {
       return;
     }
     if (event.key === "Escape") {
-      if (isTyping(event)) {
+      var onCanvasTitle = event.target && event.target.closest && event.target.closest(".js-title");
+      if (isTyping(event) && onCanvasTitle) {
         event.target.blur();
         return;
       }
+      if (isTyping(event)) event.target.blur();
       if (state.placeDrag) {
         cancelPlaceDrag();
+        disarmTool();
         return;
       }
       if (dom.editorMenu && !dom.editorMenu.hidden) {

@@ -4,13 +4,13 @@ import { dom } from "../dom.js";
 import { applyZoom } from "../interact/camera.js";
 import { deleteSelectedFrame } from "../interact/clipboard.js";
 import { bindLaterProperties, laterPropertyExtra, laterPropertyRows, syncFragmentField } from "../later/index.js";
-import { applyElementName } from "../model/document.js";
+import { applyElementName, nameTaken } from "../model/document.js";
 import { remember } from "../model/history.js";
 import { currentPage, selectionList } from "../model/tree.js";
 import { state } from "../state.js";
-import { applyCharWidth, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, isFlowChild, nodeSize, usesCharWidth } from "../util.js";
+import { applyCharWidth, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, identValid, isFlowChild, MULTI_MIN_H, nodeSize, usesCharWidth } from "../util.js";
 import { applyFrameBox, applyNodeBox, fitStage } from "./canvas.js";
-import { markSelection, render, renderStatus, syncDocName } from "./chrome.js";
+import { markSelection, render, renderStatus, showRefuse, syncDocName } from "./chrome.js";
 import { paintTitles } from "./html.js";
 import { renderLayers } from "./layers.js";
 
@@ -69,11 +69,12 @@ export function renderProperties() {
       '<dl class="property-list">' +
       '<div class="property-row"><dt><label for="prop-name">Имя</label></dt><dd>' +
       '<input id="prop-name" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
-      escapeHtml(nameField.mixed ? "" : nameField.value || "") +
-      '" placeholder="' +
-      (nameField.mixed ? "Смешано" : "") +
-      '">' +
-      "</dd></div>" +
+        escapeHtml(nameField.mixed ? "" : nameField.value || "") +
+        '" placeholder="' +
+        (nameField.mixed ? "Смешано" : "") +
+        '">' +
+        '<p id="prop-name-hint" class="prop-error" hidden>буква или «_», далее буквы, цифры и «_»</p>' +
+        "</dd></div>" +
       titleRow +
       coordFields(nodes) +
       '<div class="property-row"><dt>Вид</dt><dd>' +
@@ -104,20 +105,51 @@ export function renderProperties() {
     }
     var nameInput = document.getElementById("prop-name");
     if (nameInput) {
+      var nameHint = document.getElementById("prop-name-hint");
+      function showNameError(err) {
+        nameInput.classList.toggle("is-invalid", !!err);
+        if (nameHint) {
+          nameHint.hidden = !err;
+          nameHint.textContent = err || "буква или «_», далее буквы, цифры и «_»";
+        }
+      }
+      nameInput.addEventListener("input", function () {
+        if (nameField.mixed && !nameInput.value) return;
+        var typed = nameInput.value;
+        var err = null;
+        nodes.forEach(function (item) {
+          var why = !identValid(String(typed || "").trim())
+            ? "Имя: буква или «_», далее буквы, цифры и «_»"
+            : nameTaken(item, String(typed || "").trim())
+              ? "Имя «" + String(typed).trim() + "» уже есть на форме"
+              : null;
+          if (why && !err) err = why;
+        });
+        showNameError(err);
+      });
       nameInput.addEventListener("change", function () {
         if (nameField.mixed && !nameInput.value) return;
         var err = null;
-        remember();
         nodes.forEach(function (item) {
-          var why = applyElementName(item, nameInput.value);
+          var why = !identValid(String(nameInput.value || "").trim())
+            ? "Имя: буква или «_», далее буквы, цифры и «_»"
+            : nameTaken(item, String(nameInput.value || "").trim())
+              ? "Имя «" + String(nameInput.value).trim() + "» уже есть на форме"
+              : null;
           if (why && !err) err = why;
         });
         if (err) {
-          state.statusNote = err;
+          showNameError(err);
+          showRefuse(err, nameInput.getBoundingClientRect().left, nameInput.getBoundingClientRect().bottom);
           nameInput.value = nameField.mixed ? "" : nodes[0].name || "";
-          renderStatus();
+          nameInput.classList.add("is-invalid");
           return;
         }
+        remember();
+        nodes.forEach(function (item) {
+          applyElementName(item, nameInput.value);
+        });
+        showNameError(null);
         renderLayers();
         markSelection();
       });
@@ -467,7 +499,11 @@ export function platformPropertyRows(nodes) {
 
 export function bindPlatformProperties(nodes) {
     bindSelect("prop-grouping", function (value) {
-      nodes.forEach(function (node) { node.grouping = value; });
+      nodes.forEach(function (node) {
+        node.grouping = value;
+        delete node.width;
+        delete node.height;
+      });
     });
     bindSelect("prop-display", function (value) {
       nodes.forEach(function (node) { node.display = value; });
@@ -500,7 +536,11 @@ export function bindPlatformProperties(nodes) {
       nodes.forEach(function (node) { node.radioKind = value; });
     });
     bindSelect("prop-multiline", function (value) {
-      nodes.forEach(function (node) { node.multiline = value === "yes"; });
+      nodes.forEach(function (node) {
+        node.multiline = value === "yes";
+        if (node.multiline) node.height = Math.max(MULTI_MIN_H, nodeSize(node).h, 64);
+        else if (typeof node.height === "number" && node.height > 32) node.height = 32;
+      });
     });
     bindSelect("prop-table-display", function (value) {
       nodes.forEach(function (node) { node.tableDisplay = value; });

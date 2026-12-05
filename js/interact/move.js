@@ -2,11 +2,11 @@ import { measureBox, renderMeasures, sharedMiddle } from "../chrome/rulers-guide
 import { dom } from "../dom.js";
 import { cloneNode, insertAfter } from "../model/document.js";
 import { remember } from "../model/history.js";
-import { adoptMany, canMoveInto, clearDropHint, dropTargetAt, localPointInParent, paintDropHint } from "../model/parent.js";
-import { pageOfFrame, parentOfNode, selectionList } from "../model/tree.js";
+import { adoptMany, canMoveInto, clearDropHint, dropTargetAt, paintDropHint } from "../model/parent.js";
+import { findNode, focusSelection, pageOfFrame, parentOfNode, selectionList } from "../model/tree.js";
 import { applyFrameBox, fitStage } from "../render/canvas.js";
-import { render } from "../render/chrome.js";
-import { syncCoordFields } from "../render/properties.js";
+import { markSelection, render, renderAlignBar, showRefuse, syncDocName, updateFrameActions } from "../render/chrome.js";
+import { renderProperties, syncCoordFields } from "../render/properties.js";
 import { state } from "../state.js";
 import { clampCanvas, isFlowChild, isFlowParent, isLocked, nodeSize } from "../util.js";
 import { applyZoom } from "./camera.js";
@@ -222,6 +222,38 @@ export function nearerSnap(primary, extra) {
     return primary;
   }
 
+export function bestBetweenDelta(moving, siblings, axis) {
+    var mates = siblings.filter(function (box) {
+      return axis === "x" ? rangesOverlap(moving.y, moving.b, box.y, box.b) : rangesOverlap(moving.x, moving.r, box.x, box.r);
+    });
+    var best = null;
+    for (var i = 0; i < mates.length; i += 1) {
+      for (var j = i + 1; j < mates.length; j += 1) {
+        var a = mates[i];
+        var b = mates[j];
+        var first = axis === "x" ? (a.x <= b.x ? a : b) : (a.y <= b.y ? a : b);
+        var second = first === a ? b : a;
+        var gapStart = axis === "x" ? first.r : first.b;
+        var gapEnd = axis === "x" ? second.x : second.y;
+        if (gapEnd - gapStart < 1) continue;
+        var mid = (gapStart + gapEnd) / 2;
+        var movingMid = axis === "x" ? moving.cx : moving.cy;
+        var midDelta = mid - movingMid;
+        var midAbs = Math.abs(midDelta);
+        if (midAbs <= SNAP_PX && (!best || midAbs < best.abs - 0.001)) best = { delta: midDelta, abs: midAbs, kind: "edge" };
+        var span = axis === "x" ? moving.w : moving.h;
+        if (gapEnd - gapStart >= span) {
+          var target = gapStart + (gapEnd - gapStart - span) / 2;
+          var pos = axis === "x" ? moving.x : moving.y;
+          var gapDelta = target - pos;
+          var gapAbs = Math.abs(gapDelta);
+          if (gapAbs <= SNAP_PX && (!best || gapAbs < best.abs - 0.001)) best = { delta: gapDelta, abs: gapAbs, kind: "gap" };
+        }
+      }
+    }
+    return best;
+  }
+
 export function snapDragShift(placed) {
     var context = dragContext(placed);
     if (!context) return { x: 0, y: 0, gapAxis: null };
@@ -229,8 +261,8 @@ export function snapDragShift(placed) {
     if (context.parent) boxes.push(context.parent);
     var edgeX = bestEdgeDelta(context.moving, boxes, "x");
     var edgeY = bestEdgeDelta(context.moving, boxes, "y");
-    var gapX = bestGapDelta(context.moving, context.siblings, "x");
-    var gapY = bestGapDelta(context.moving, context.siblings, "y");
+    var gapX = nearerSnap(bestGapDelta(context.moving, context.siblings, "x"), bestBetweenDelta(context.moving, context.siblings, "x"));
+    var gapY = nearerSnap(bestGapDelta(context.moving, context.siblings, "y"), bestBetweenDelta(context.moving, context.siblings, "y"));
     var gapOnX = gapX && (!gapY || gapX.abs <= gapY.abs);
     var pickX = nearerSnap(edgeX, gapOnX ? gapX : null);
     var pickY = nearerSnap(edgeY, !gapOnX && gapY ? gapY : null);
@@ -301,26 +333,39 @@ export function rowMates(moving, siblings, axis) {
 export function hasSiblingGap(moving, siblings, axis) {
     var mates = rowMates(moving, siblings, axis);
     var refs = consecutiveGaps(mates, axis);
-    if (!refs.length) return false;
-    return consecutiveGaps(mates.concat([moving]), axis).some(function (gap) {
-      if (gap.gap < 1 || (gap.a.id !== moving.id && gap.b.id !== moving.id)) return false;
-      return refs.some(function (ref) { return Math.abs(ref.gap - gap.gap) <= 1; });
+    var around = consecutiveGaps(mates.concat([moving]), axis).filter(function (gap) {
+      return gap.gap >= 1 && (gap.a.id === moving.id || gap.b.id === moving.id);
     });
+    if (refs.length) {
+      return around.some(function (gap) {
+        return refs.some(function (ref) { return Math.abs(ref.gap - gap.gap) <= 1; });
+      });
+    }
+    return around.length >= 2 && Math.abs(around[0].gap - around[1].gap) <= 1;
   }
 
 export function addSiblingGapGuides(guides, moving, siblings, axis) {
     var mates = rowMates(moving, siblings, axis);
     var refs = consecutiveGaps(mates, axis);
-    if (!refs.length) return;
-    consecutiveGaps(mates.concat([moving]), axis).forEach(function (gap) {
-      if (gap.gap < 1 || (gap.a.id !== moving.id && gap.b.id !== moving.id)) return;
-      var matched = refs.filter(function (ref) { return Math.abs(ref.gap - gap.gap) <= 1; });
-      if (!matched.length) return;
-      pushGap(guides, gap.a, gap.b, axis, matched[0].gap, "end", "start");
-      matched.forEach(function (ref) {
-        pushGap(guides, ref.a, ref.b, axis, matched[0].gap, "end", "start");
-      });
+    var around = consecutiveGaps(mates.concat([moving]), axis).filter(function (gap) {
+      return gap.gap >= 1 && (gap.a.id === moving.id || gap.b.id === moving.id);
     });
+    if (refs.length) {
+      around.forEach(function (gap) {
+        var matched = refs.filter(function (ref) { return Math.abs(ref.gap - gap.gap) <= 1; });
+        if (!matched.length) return;
+        pushGap(guides, gap.a, gap.b, axis, matched[0].gap, "end", "start");
+        matched.forEach(function (ref) {
+          pushGap(guides, ref.a, ref.b, axis, matched[0].gap, "end", "start");
+        });
+      });
+      return;
+    }
+    if (around.length >= 2 && Math.abs(around[0].gap - around[1].gap) <= 1) {
+      around.forEach(function (gap) {
+        pushGap(guides, gap.a, gap.b, axis, gap.gap, "end", "start");
+      });
+    }
   }
 
 export function addParentInsetGuides(guides, moving, parent) {
@@ -464,6 +509,22 @@ export function paintAlignGuides(records, placed) {
     layer.hidden = !html;
   }
 
+export function paintMoveGhost(clientX, clientY, items) {
+    var ghost = document.getElementById("move-ghost");
+    if (!ghost || !items || !items.length) return;
+    var size = nodeSize(items[0].node);
+    ghost.hidden = false;
+    ghost.style.width = Math.max(8, size.w * state.zoom) + "px";
+    ghost.style.height = Math.max(8, size.h * state.zoom) + "px";
+    ghost.style.left = clientX + 10 + "px";
+    ghost.style.top = clientY + 10 + "px";
+  }
+
+export function hideMoveGhost() {
+    var ghost = document.getElementById("move-ghost");
+    if (ghost) ghost.hidden = true;
+  }
+
 export function applyDragPosition(clientX, clientY, releaseSnap) {
     if (!state.moveDrag) return;
     var dx = (clientX - state.moveDrag.startX) / state.zoom;
@@ -472,6 +533,7 @@ export function applyDragPosition(clientX, clientY, releaseSnap) {
     state.moveDrag.clientY = clientY;
     state.moveDrag.moved = true;
     document.getElementById("canvas").classList.add("is-moving");
+    paintMoveGhost(clientX, clientY, state.moveDrag.items);
     var ignore = state.moveDrag.items.map(function (item) { return item.node.id; });
     var sampleType = state.moveDrag.items[0] && state.moveDrag.items[0].node.type;
     if (sampleType && sampleType !== "frame") {
@@ -541,6 +603,7 @@ export function endMoveDrag(event) {
     state.moveDrag = null;
     clearAlignGuides();
     clearDropHint();
+    hideMoveGhost();
     document.getElementById("canvas").classList.remove("is-moving");
     if (!moved) return;
     state.ignoreClickUntil = Date.now() + 400;
@@ -553,7 +616,7 @@ export function endMoveDrag(event) {
         item.node.x = item.x;
         item.node.y = item.y;
       });
-      state.statusNote = drop.reason;
+      showRefuse(drop.reason, drag.clientX, drag.clientY);
       render();
       return;
     }
@@ -564,13 +627,6 @@ export function endMoveDrag(event) {
       });
       if (!sameParent || (flowMove && isFlowParent(drop.parent))) {
         adoptMany(nodes, drop.parent, drop.visibleIndex);
-        var local = localPointInParent(drop.parent, drag.clientX, drag.clientY);
-        nodes.forEach(function (node, offset) {
-          if (drop.parent.type === "frame") {
-            node.x = local.x + offset * 8;
-            node.y = local.y + offset * 8;
-          }
-        });
       }
     }
     render();
@@ -589,7 +645,23 @@ dom.viewport.addEventListener("pointerdown", function (event) {
     }
     if (!hit || !dom.viewport.contains(hit)) return;
     var hitId = hit.getAttribute("data-id");
-    if (state.selectedIds.indexOf(hitId) < 0) return;
+    var hitNode = findNode(hitId);
+    if (hitNode && isLocked(hitNode)) {
+      showRefuse("Слой заблокирован", event.clientX, event.clientY);
+      return;
+    }
+    if (state.selectedIds.indexOf(hitId) < 0) {
+      if (event.shiftKey) {
+        state.selectedIds.push(hitId);
+        state.selectedId = hitId;
+      } else focusSelection(hitId);
+      markSelection();
+      renderProperties();
+      renderAlignBar();
+      syncDocName();
+      updateFrameActions();
+      state.ignoreClickUntil = Date.now() + 400;
+    }
     var items = selectionList()
       .map(function (node) {
         return {
@@ -602,7 +674,10 @@ dom.viewport.addEventListener("pointerdown", function (event) {
       .filter(function (item) {
         return item.el && !isLocked(item.node);
       });
-    if (!items.length) return;
+    if (!items.length) {
+      if (selectionList().some(isLocked)) showRefuse("Слой заблокирован", event.clientX, event.clientY);
+      return;
+    }
     state.moveDrag = {
       id: event.pointerId,
       items: items,

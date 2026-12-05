@@ -24,6 +24,16 @@ export function closeDockMenu() {
     renderPalette();
   }
 
+export function groupCurrentItem(name) {
+    var items = itemsInGroup(name);
+    var lastId = state.dockLastType && state.dockLastType[name];
+    var current = items[0];
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].id === lastId) current = items[i];
+    }
+    return current;
+  }
+
 export function openDockMenu(name) {
     var items = itemsInGroup(name);
     state.openDockGroup = name;
@@ -50,17 +60,19 @@ export function openDockMenu(name) {
           );
         })
         .join("");
-    dom.dockMenu.hidden = false;
     var tool = dom.paletteMount.querySelector('.dock-tool[data-group="' + name + '"]');
     var canvasRect = document.getElementById("canvas").getBoundingClientRect();
     var toolRect = tool.getBoundingClientRect();
+    var maxH = Math.max(120, toolRect.top - canvasRect.top - 10);
+    dom.dockMenu.style.maxHeight = maxH + "px";
+    dom.dockMenu.hidden = false;
     var width = dom.dockMenu.offsetWidth || 240;
-    var height = dom.dockMenu.offsetHeight || 40;
+    var height = Math.min(dom.dockMenu.offsetHeight || 40, maxH);
     var left = toolRect.left;
     if (left + width > canvasRect.right - 8) left = canvasRect.right - 8 - width;
     if (left < canvasRect.left + 8) left = canvasRect.left + 8;
     var top = toolRect.top - height - 6;
-    if (top < canvasRect.top + 8) top = toolRect.bottom + 6;
+    if (top < canvasRect.top + 8) top = canvasRect.top + 8;
     dom.dockMenu.style.left = left + "px";
     dom.dockMenu.style.top = top + "px";
     dom.dockMenu.querySelectorAll("[data-type]").forEach(function (button) {
@@ -103,9 +115,9 @@ export function renderPalette() {
       canvasToolButton("cursor", "Курсор", cursorIcon) +
       '<span class="dock-sep" aria-hidden="true"></span>';
     dom.paletteMount.innerHTML = tools + DOCK_GROUPS.map(function (name) {
-      var main = itemsInGroup(name)[0];
+      var main = groupCurrentItem(name);
       var open = state.openDockGroup === name;
-      var selected = state.activeDockGroup === name;
+      var selected = state.armedType === main.id;
       return (
         '<div class="dock-tool" data-group="' +
         escapeHtml(name) +
@@ -122,7 +134,9 @@ export function renderPalette() {
         (selected ? "true" : "false") +
         '">' +
         dockIcon(main) +
-        "</button>" +
+        '<span class="dock-label">' +
+        escapeHtml(main.label) +
+        "</span></button>" +
         '<button type="button" class="dock-chevron" data-chevron="' +
         escapeHtml(name) +
         '" data-tip="Виды: ' +

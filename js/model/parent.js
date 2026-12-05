@@ -78,6 +78,22 @@ export function nearestLegalParent(childType, hint, frameFallback) {
     return null;
   }
 
+export function findLegalHost(childType, frame) {
+    if (!childType) return null;
+    if (frame && !adoptReason(childType, frame)) return frame;
+    var found = null;
+    function walk(node) {
+      if (found || !node) return;
+      if (node.type !== "frame" && !adoptReason(childType, node)) {
+        found = node;
+        return;
+      }
+      (node.children || []).forEach(walk);
+    }
+    if (frame) walk(frame);
+    return found;
+  }
+
 export function nodeFromPoint(clientX, clientY, ignoreIds) {
     var ignore = ignoreIds || [];
     var stacked = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [document.elementFromPoint(clientX, clientY)];
@@ -152,9 +168,11 @@ export function clearDropHint() {
       el.classList.remove("is-drop");
       el.classList.remove("is-drop-bad");
     });
-    dom.layerTree.querySelectorAll(".is-drop, .is-drop-bad").forEach(function (el) {
+    dom.layerTree.querySelectorAll(".is-drop, .is-drop-bad, .is-insert-before, .is-insert-after").forEach(function (el) {
       el.classList.remove("is-drop");
       el.classList.remove("is-drop-bad");
+      el.classList.remove("is-insert-before");
+      el.classList.remove("is-insert-after");
     });
     var line = document.getElementById("insert-line");
     if (line) {

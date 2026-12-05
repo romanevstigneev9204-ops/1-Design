@@ -32,8 +32,8 @@ export function pageExtras(page) {
 
 export function defaultGridOverlays() {
     return [
-      { id: "ov-columns", direction: "columns", count: 4, color: "#1f4b99", transparency: 52, align: "left" },
-      { id: "ov-rows", direction: "rows", count: 4, color: "#c44747", transparency: 58, align: "top" }
+      { id: "ov-columns", direction: "columns", count: 4, color: "#1f4b99", transparency: 82, align: "left" },
+      { id: "ov-rows", direction: "rows", count: 4, color: "#c44747", transparency: 86, align: "top" }
     ];
   }
 

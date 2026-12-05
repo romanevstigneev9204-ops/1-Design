@@ -5,7 +5,7 @@ import { remember } from "../model/history.js";
 import { focusSelection, pageById, select } from "../model/tree.js";
 import { state } from "../state.js";
 import { escapeHtml } from "../util.js";
-import { render } from "./chrome.js";
+import { render, renderStatus } from "./chrome.js";
 
 export function showPage(pageId) {
     var page = null;
@@ -34,7 +34,45 @@ export function showPage(pageId) {
     render();
   }
 
+export function askConfirm(message, onYes) {
+    var dialog = document.getElementById("confirm-dialog");
+    var text = document.getElementById("confirm-text");
+    var yes = document.getElementById("confirm-yes");
+    var no = document.getElementById("confirm-no");
+    if (!dialog || !text || !yes || !no) {
+      if (window.confirm(message)) onYes();
+      return;
+    }
+    text.textContent = message;
+    dialog.hidden = false;
+    function close() {
+      dialog.hidden = true;
+      yes.removeEventListener("click", accept);
+      no.removeEventListener("click", close);
+    }
+    function accept() {
+      close();
+      onYes();
+    }
+    yes.addEventListener("click", accept);
+    no.addEventListener("click", close);
+    yes.focus();
+  }
+
 export function deletePage(pageId) {
+    if (state.pages.length <= 1) {
+      state.statusNote = "Нельзя удалить последнюю страницу";
+      renderStatus();
+      return;
+    }
+    var page = pageById(pageId);
+    if (!page) return;
+    askConfirm("Удалить страницу «" + page.title + "»?", function () {
+      removePageNow(pageId);
+    });
+  }
+
+export function removePageNow(pageId) {
     if (state.pages.length <= 1) return;
     remember();
     var index = -1;
@@ -134,13 +172,17 @@ export function renderPageList() {
           '" aria-label="Переименовать страницу" title="Переименовать">' +
           renameIcon() +
           "</button>" +
-          '<button type="button" class="icon-button" data-delete="' +
+          '<span class="page-delete-wrap' +
+          (canDelete ? "" : " is-last") +
+          '" title="' +
+          (canDelete ? "Удалить страницу" : "Нельзя удалить последнюю страницу") +
+          '"><button type="button" class="icon-button" data-delete="' +
           page.id +
-          '" aria-label="Удалить страницу" title="' +
+          '" aria-label="' +
           (canDelete ? "Удалить страницу" : "Нельзя удалить последнюю страницу") +
           '"' +
           (canDelete ? "" : " disabled") +
-          ">×</button></li>"
+          ">×</button></span></li>"
         );
       })
       .join("");
@@ -151,6 +193,12 @@ dom.pageList.addEventListener("click", function (event) {
     var rename = event.target.closest("[data-rename]");
     if (rename) {
       startRename(rename.getAttribute("data-rename"));
+      return;
+    }
+    var lastWrap = event.target.closest(".page-delete-wrap.is-last");
+    if (lastWrap) {
+      state.statusNote = "Нельзя удалить последнюю страницу";
+      renderStatus();
       return;
     }
     var remove = event.target.closest("[data-delete]");

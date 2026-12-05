@@ -1,8 +1,8 @@
 import { CONTAINERS, FLOW_TYPES, TYPES } from "../catalog.js";
 import { dom } from "../dom.js";
-import { render, renderStatus } from "../render/chrome.js";
+import { render } from "../render/chrome.js";
 import { state } from "../state.js";
-import { CANVAS_CAPTION, CHAR_PX, defaultGrouping, identValid } from "../util.js";
+import { CANVAS_CAPTION, CHAR_PX, defaultGrouping, formInnerWidth, identValid, MULTI_MIN_H } from "../util.js";
 import { remember } from "./history.js";
 import { adoptReason } from "./parent.js";
 import { defaultGridOverlays } from "./persist.js";
@@ -131,7 +131,10 @@ export function freshIdentity(node) {
       state.nameCount[node.type] = (state.nameCount[node.type] || 0) + 1;
       node.id = "el-" + state.nextSerial;
       state.nextSerial += 1;
-      node.name = TYPES[node.type].view + state.nameCount[node.type];
+      var spec = TYPES[node.type];
+      var number = state.nameCount[node.type];
+      node.name = spec.view + number;
+      node.title = number === 1 ? spec.label : spec.label + " " + number;
     } else {
       node.id = "el-" + state.nextSerial;
       state.nextSerial += 1;
@@ -151,7 +154,6 @@ export function addElement(type, parent, x, y, width, height, index) {
     var reason = adoptReason(type, parent);
     if (reason) {
       state.statusNote = reason;
-      renderStatus();
       return false;
     }
     remember();
@@ -171,6 +173,14 @@ export function addElement(type, parent, x, y, width, height, index) {
     if (typeof width === "number") element.width = width;
     if (typeof height === "number") element.height = height;
     if (type === "input" && typeof width === "number") element.widthChars = Math.max(1, Math.round(width / CHAR_PX));
+    if (type === "input" && typeof height === "number" && height >= MULTI_MIN_H) {
+      element.multiline = true;
+      element.height = Math.max(MULTI_MIN_H, height);
+    }
+    if (parent.type === "frame" && typeof width === "number") {
+      var inner = formInnerWidth(parent);
+      if (width > inner) parent.width = Math.round(width + 24);
+    }
     if (FLOW_TYPES[type] || CONTAINERS[type]) {
       element.grouping = defaultGrouping(type);
       element.childGap = 8;

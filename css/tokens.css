@@ -61,3 +61,14 @@ html[data-theme="dark"] {
   --sep: #8b95a6;
   --section-bg: #263044;
 }
+
+html[data-theme="dark"] .dock-bar,
+html[data-theme="dark"] .dock-menu {
+  background: #3d4452;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .form-sheet {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}

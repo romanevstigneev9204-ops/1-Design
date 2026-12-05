@@ -154,12 +154,20 @@
 }
 
 .align-bar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 28;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
-  padding: 4px 12px;
-  background: var(--topbar);
-  border-bottom: 1px solid var(--line);
+  padding: 4px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  pointer-events: auto;
 }
 
 .align-bar button {
@@ -172,8 +180,12 @@
 }
 
 .align-bar button {
+  width: 28px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
@@ -210,6 +222,11 @@
   background: var(--selection);
 }
 
+.editor-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .editor-menu kbd {
   color: var(--muted);
   font-family: inherit;
@@ -230,6 +247,86 @@
 .is-drop-bad {
   outline: 2px dashed #c44747;
   outline-offset: 1px;
+}
+
+.is-slot-flash {
+  box-shadow: 0 0 0 3px rgba(13, 153, 255, 0.7) !important;
+}
+
+.refuse-tip {
+  position: fixed;
+  z-index: 80;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1a1d23;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.refuse-tip[hidden],
+.move-ghost[hidden],
+.confirm-dialog[hidden] {
+  display: none;
+}
+
+.move-ghost {
+  position: fixed;
+  z-index: 55;
+  box-sizing: border-box;
+  border: 1px solid #0d99ff;
+  background: rgba(13, 153, 255, 0.16);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.confirm-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 24, 32, 0.35);
+}
+
+.confirm-card {
+  min-width: 280px;
+  max-width: 420px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.confirm-card p {
+  margin: 0 0 14px;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-actions button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--hover);
+  color: inherit;
+  cursor: pointer;
+}
+
+.confirm-actions .confirm-yes {
+  background: var(--focus);
+  border-color: var(--focus);
+  color: #fff;
 }
 
 .insert-line {
@@ -385,15 +482,15 @@
 
 .canvas-floats {
   position: absolute;
-  top: 28px;
+  top: 10px;
   right: 12px;
   z-index: 45;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: flex-end;
   gap: 8px;
   width: min(300px, calc(100% - 24px));
-  max-height: calc(100% - 40px);
+  max-height: calc(100% - 96px);
   pointer-events: none;
 }
 

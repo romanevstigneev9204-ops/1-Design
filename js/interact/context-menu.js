@@ -2,11 +2,11 @@ import { dom } from "../dom.js";
 import { applyElementName } from "../model/document.js";
 import { remember } from "../model/history.js";
 import { findNode, select, selectionList } from "../model/tree.js";
-import { render } from "../render/chrome.js";
+import { render, renderStatus } from "../render/chrome.js";
 import { state } from "../state.js";
-import { bodyPoint, isFlowParent } from "../util.js";
+import { bodyPoint, isFlowParent, usesCharWidth } from "../util.js";
 import { copySelection, deleteSelectedObject, duplicateSelection, pasteSelection, replaceFromClipboard } from "./clipboard.js";
-import { groupSelection, ungroupSelection } from "./group-align.js";
+import { canGroupSelection, canUngroupSelection, groupSelection, ungroupSelection } from "./group-align.js";
 import { hugNode } from "./resize.js";
 
 export function closeEditorMenu() {
@@ -18,41 +18,52 @@ export function closeEditorMenu() {
 export function openEditorMenu(x, y) {
     if (!dom.editorMenu) return;
     var items = [
-      ["Дублировать", "Ctrl+D", duplicateSelection],
-      ["Копировать", "Ctrl+C", function () { copySelection(false); }],
-      ["Вырезать", "Ctrl+X", function () { copySelection(true); }],
-      ["Вставить", "Ctrl+V", function () { pasteSelection("new"); }],
-      ["Вставить сюда", "", function () { pasteSelection("here"); }],
-      ["Вставить поверх", "Ctrl+Shift+V", function () { pasteSelection("over"); }],
-      ["Заменить из буфера", "Ctrl+Shift+R", replaceFromClipboard],
-      ["Группировать", "Ctrl+G", groupSelection],
-      ["Разгруппировать", "Ctrl+Shift+G", ungroupSelection],
+      ["Дублировать", "Ctrl+D", duplicateSelection, true],
+      ["Копировать", "Ctrl+C", function () { copySelection(false); }, true],
+      ["Вырезать", "Ctrl+X", function () { copySelection(true); }, true],
+      ["Вставить", "Ctrl+V", function () { pasteSelection("new"); }, true],
+      ["Вставить сюда", "", function () { pasteSelection("here"); }, true],
+      ["Вставить поверх", "Ctrl+Shift+V", function () { pasteSelection("over"); }, true],
+      ["Заменить из буфера", "Ctrl+Shift+R", replaceFromClipboard, true],
+      ["Группировать", "Ctrl+G", groupSelection, canGroupSelection()],
+      ["Разгруппировать", "Ctrl+Shift+G", ungroupSelection, canUngroupSelection()],
       ["Скрыть", "Ctrl+Shift+H", function () {
         var nodes = selectionList();
         if (!nodes.length) return;
         remember();
         nodes.forEach(function (node) { node.visible = false; });
         render();
-      }],
+      }, true],
       ["Заблокировать", "", function () {
         var nodes = selectionList();
         if (!nodes.length) return;
         remember();
         nodes.forEach(function (node) { node.locked = true; });
         render();
-      }],
-      ["Обнять содержимое", "", function () {
+      }, true],
+      ["Размер по содержимому", "", function () {
         var nodes = selectionList();
         if (!nodes.length) return;
         remember();
         nodes.forEach(hugNode);
+        state.statusNote = "Размер по содержимому";
         render();
-      }],
-      ["Удалить", "Delete", deleteSelectedObject]
+      }, true],
+      ["Удалить", "Delete", deleteSelectedObject, true]
     ];
     dom.editorMenu.innerHTML = items
       .map(function (item, index) {
-        return '<button type="button" data-menu="' + index + '"><span>' + item[0] + "</span>" + (item[1] ? "<kbd>" + item[1] + "</kbd>" : "") + "</button>";
+        return (
+          '<button type="button" data-menu="' +
+          index +
+          '"' +
+          (item[3] ? "" : " disabled") +
+          "><span>" +
+          item[0] +
+          "</span>" +
+          (item[1] ? "<kbd>" + item[1] + "</kbd>" : "") +
+          "</button>"
+        );
       })
       .join("");
     dom.editorMenu.hidden = false;
@@ -63,6 +74,7 @@ export function openEditorMenu(x, y) {
     if (rect.bottom > window.innerHeight - 8) dom.editorMenu.style.top = Math.max(8, window.innerHeight - rect.height - 8) + "px";
     dom.editorMenu.querySelectorAll("button").forEach(function (button) {
       button.addEventListener("click", function () {
+        if (button.disabled) return;
         var action = items[Number(button.getAttribute("data-menu"))][2];
         closeEditorMenu();
         action();
@@ -124,9 +136,15 @@ dom.viewport.addEventListener("dblclick", function (event) {
     if (handle && dom.viewport.contains(handle)) {
       var host = handle.closest(".control") || handle.closest(".form-sheet");
       var sized = host ? findNode(host.getAttribute("data-id")) : null;
+      if (sized && usesCharWidth(sized)) {
+        state.statusNote = "У поля размер в символах";
+        renderStatus();
+        return;
+      }
       if (sized && (sized.type === "frame" || isFlowParent(sized))) {
         remember();
         hugNode(sized);
+        state.statusNote = "Размер по содержимому";
         render();
       }
       return;

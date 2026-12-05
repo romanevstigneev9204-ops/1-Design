@@ -4,6 +4,8 @@ export var ICONS = {
     field: svg('<rect x="1.75" y="3.75" width="12.5" height="8.5" rx="1.5"></rect><path d="M5.2 6.1v3.8"></path>'),
     label: svg('<path d="M2.25 4.25h11.5"></path><path d="M2.25 8h7.5"></path><path d="M2.25 11.75h10"></path>'),
     check: svg('<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="2"></rect><path d="M4.6 8.15 7 10.45 11.55 5.55"></path>'),
+    checkSwitch: svg('<rect x="1.75" y="5" width="12.5" height="6" rx="3"></rect><circle class="icon-fill" cx="6" cy="8" r="2"></circle>'),
+    checkTumbler: svg('<rect x="1.5" y="4.5" width="13" height="7" rx="2"></rect><path d="M3.2 8h4.2M9.4 6.2h3.2v3.6H9.4z"></path>'),
     radio: svg('<circle cx="8" cy="8" r="5.25"></circle><circle class="icon-fill" cx="8" cy="8" r="2.15"></circle>'),
     progress: svg('<rect x="1.75" y="5.5" width="12.5" height="5" rx="2.5"></rect><path d="M1.75 8h7"></path>'),
     track: svg('<path d="M2 8h12"></path><circle cx="9" cy="8" r="2.2"></circle>'),

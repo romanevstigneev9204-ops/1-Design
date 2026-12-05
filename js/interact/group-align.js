@@ -2,7 +2,7 @@ import { CONTAINERS } from "../catalog.js";
 import { remember } from "../model/history.js";
 import { adoptReason } from "../model/parent.js";
 import { currentPage, focusSelection, frameContaining, parentOfNode, selectionList } from "../model/tree.js";
-import { render, renderStatus } from "../render/chrome.js";
+import { render, renderStatus, showRefuse } from "../render/chrome.js";
 import { state } from "../state.js";
 import { isFlowChild, isFlowParent, isLocked, keepLaidOutSize, nodeSize } from "../util.js";
 
@@ -105,17 +105,30 @@ export function guessGrouping(nodes) {
     return maxX - minX > (maxY - minY) * 1.15 ? "horizontal" : "vertical";
   }
 
+export function canGroupSelection() {
+    var pack = selectionSiblings();
+    return !!(pack && pack.nodes.length >= 2 && !adoptReason("group", pack.parent));
+  }
+
+export function canUngroupSelection() {
+    return selectionList().some(function (node) {
+      return node.type === "group";
+    });
+  }
+
 export function groupSelection() {
     var pack = selectionSiblings();
     if (!pack) {
-      state.statusNote = "Группировать можно только соседние элементы одного родителя";
-      renderStatus();
+      showRefuse("Группировать можно только соседние элементы одного родителя");
+      return;
+    }
+    if (pack.nodes.length < 2) {
+      showRefuse("Нужно два соседних элемента");
       return;
     }
     var reason = adoptReason("group", pack.parent);
     if (reason) {
-      state.statusNote = reason;
-      renderStatus();
+      showRefuse(reason);
       return;
     }
     remember();
@@ -156,16 +169,16 @@ export function groupSelection() {
       children: []
     };
     state.nextSerial += 1;
-    if (parent.type === "frame") {
+    if (!isFlowParent(parent)) {
       group.x = minX === Infinity ? 0 : minX;
       group.y = minY === Infinity ? 0 : minY;
     }
     nodes.forEach(function (node) {
       var i = parent.children.indexOf(node);
       if (i >= 0) parent.children.splice(i, 1);
-      if (parent.type === "frame") {
-        node.x = (node.x || 0) - group.x;
-        node.y = (node.y || 0) - group.y;
+      if (!isFlowParent(parent)) {
+        node.x = (node.x || 0) - (group.x || 0);
+        node.y = (node.y || 0) - (group.y || 0);
       }
       group.children.push(node);
     });
@@ -195,7 +208,7 @@ export function ungroupSelection() {
       var kids = group.children.slice();
       parent.children.splice(index, 1);
       kids.forEach(function (child, offset) {
-        if (parent.type === "frame") {
+        if (!isFlowParent(parent)) {
           child.x = (group.x || 0) + (child.x || 0);
           child.y = (group.y || 0) + (child.y || 0);
         }
@@ -219,7 +232,6 @@ export function alignSelection(kind) {
     var parent = nodes[0].type === "frame" ? null : parentOfNode(nodes[0].id);
     var sameFlow =
       parent &&
-      parent.type !== "frame" &&
       isFlowParent(parent) &&
       nodes.every(function (node) {
         var owner = parentOfNode(node.id);

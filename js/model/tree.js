@@ -1,4 +1,4 @@
-import { render } from "../render/chrome.js";
+import { render, renderSelection } from "../render/chrome.js";
 import { state } from "../state.js";
 
 export function currentPage() {
@@ -106,12 +106,17 @@ export function pageOfFrame(frameId) {
   }
 
 export function unfoldAncestors(id) {
+    var changed = false;
     var cur = id ? findNode(id) : null;
     while (cur && !cur.frames) {
-      state.layerFold[cur.id] = false;
+      if (state.layerFold[cur.id]) {
+        state.layerFold[cur.id] = false;
+        changed = true;
+      }
       if (cur.type === "frame") break;
       cur = parentOfNode(cur.id);
     }
+    return changed;
   }
 
 export function select(id, mode) {
@@ -121,7 +126,7 @@ export function select(id, mode) {
       return;
     }
     if (!findNode(id)) return;
-    unfoldAncestors(id);
+    var unfolded = unfoldAncestors(id);
     if (mode === "toggle") {
       var index = state.selectedIds.indexOf(id);
       if (index >= 0) state.selectedIds.splice(index, 1);
@@ -133,7 +138,8 @@ export function select(id, mode) {
     } else {
       focusSelection(id);
     }
-    render();
+    if (unfolded) render();
+    else renderSelection();
   }
 
 export function ancestorChain(id) {

@@ -5,7 +5,7 @@ import { alignSelection } from "../interact/group-align.js";
 import { syncLaterButtons } from "../later/index.js";
 import { currentPage, frameContaining, selectionList } from "../model/tree.js";
 import { state } from "../state.js";
-import { CANVAS_CAPTION, countElements, shownTitle } from "../util.js";
+import { CANVAS_CAPTION, countElements, hostElement, isFlowChild, shownTitle } from "../util.js";
 import { renderCanvas } from "./canvas.js";
 import { renderLayers } from "./layers.js";
 import { renderPageList } from "./pages.js";
@@ -49,8 +49,46 @@ export function syncDocName() {
     dom.docName.classList.toggle("is-placeholder", !String(frame.title).trim());
   }
 
+export function showRefuse(text, x, y, legalNode) {
+    var tip = document.getElementById("refuse-tip");
+    if (tip && text) {
+      tip.textContent = text;
+      tip.hidden = false;
+      var left = (typeof x === "number" ? x : 24) + 12;
+      var top = (typeof y === "number" ? y : 24) + 16;
+      var width = tip.offsetWidth || 200;
+      if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+      if (top + 40 > window.innerHeight - 8) top = Math.max(8, (typeof y === "number" ? y : 24) - 36);
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+      clearTimeout(state.refuseTimer);
+      state.refuseTimer = setTimeout(function () {
+        tip.hidden = true;
+      }, 1800);
+    }
+    if (legalNode) {
+      var el = hostElement(legalNode);
+      if (el) {
+        el.classList.add("is-slot-flash");
+        setTimeout(function () {
+          el.classList.remove("is-slot-flash");
+        }, 700);
+      }
+    }
+    if (text) {
+      state.statusNote = text;
+      renderStatus();
+    }
+  }
+
+export function hideRefuse() {
+    var tip = document.getElementById("refuse-tip");
+    if (tip) tip.hidden = true;
+  }
+
 export function renderStatus() {
-    var count = currentPage().frames.reduce(function (sum, frame) {
+    var frames = currentPage().frames;
+    var count = frames.reduce(function (sum, frame) {
       return sum + countElements(frame.children);
     }, 0);
     dom.statusCount.textContent = "Элементы: " + count;
@@ -73,10 +111,26 @@ export function renderStatus() {
     }
     if (state.armedType && TYPES[state.armedType]) {
       dom.statusCanvas.textContent = "Клик поставит «" + TYPES[state.armedType].label + "», протягивание задаст размер";
-    }     else if (state.canvasTool === "hand") dom.statusCanvas.textContent = "Рука двигает полотно";
-    else if (state.canvasTool === "zoom") dom.statusCanvas.textContent = "Масштаб: клик приближает, Alt отдаляет, рамка вписывает";
-    else if (!currentPage().frames.length) dom.statusCanvas.textContent = "На странице нет форм";
-    else dom.statusCanvas.textContent = count ? "На холсте есть элементы" : "Холст пуст";
+      return;
+    }
+    if (state.canvasTool === "hand") {
+      dom.statusCanvas.textContent = "Рука двигает полотно";
+      return;
+    }
+    if (state.canvasTool === "zoom") {
+      dom.statusCanvas.textContent = "Масштаб: клик приближает, Alt отдаляет, рамка вписывает";
+      return;
+    }
+    if (!frames.length) {
+      dom.statusCanvas.textContent = "На странице нет форм";
+      return;
+    }
+    if (frames.length === 1) {
+      var hint = count ? "" : " Клик по доку выберет вид, клик по форме поставит его";
+      dom.statusCanvas.textContent = "На странице форма «" + (frames[0].name || "Форма") + "»" + hint;
+      return;
+    }
+    dom.statusCanvas.textContent = "На странице форм: " + frames.length;
   }
 
 export function updateFrameActions() {
@@ -90,10 +144,7 @@ export function renderFormTitle() {
     title.textContent = CANVAS_CAPTION;
   }
 
-export function render() {
-    renderPageList();
-    renderCanvas();
-    renderLayers();
+export function renderSelection() {
     renderProperties();
     renderFormTitle();
     renderAlignBar();
@@ -103,8 +154,15 @@ export function render() {
     updateFrameActions();
     markSelection();
     syncLaterButtons();
+  }
+
+export function render() {
+    renderPageList();
+    renderCanvas();
+    if (!dom.layerTree.querySelector(".inline-edit")) renderLayers();
+    renderSelection();
     var row = dom.layerTree.querySelector('.layer-item[data-id="' + state.selectedId + '"]');
-    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+    if (row && row.scrollIntoView && !dom.layerTree.querySelector(".inline-edit")) row.scrollIntoView({ block: "nearest" });
     if (state.altHeld) renderMeasures();
   }
 
@@ -112,25 +170,36 @@ export function renderAlignBar() {
     var bar = document.getElementById("align-bar");
     if (!bar) return;
     var nodes = selectionList();
-    if (nodes.length < 2) {
+    var flowKids = nodes.length >= 2 && nodes.every(isFlowChild);
+    if (nodes.length < 2 || flowKids) {
       bar.hidden = true;
       bar.innerHTML = "";
       return;
     }
     var actions = [
-      ["left", "По левому краю"],
-      ["center", "По центру"],
-      ["right", "По правому краю"],
-      ["top", "По верху"],
-      ["middle", "По середине"],
-      ["bottom", "По низу"],
-      ["dist-h", "Равные промежутки по горизонтали"],
-      ["dist-v", "Равные промежутки по вертикали"]
+      ["left", "По левому краю", "M4 4v16M8 8h10M8 12h7M8 16h10"],
+      ["center", "По центру", "M12 4v16M7 8h10M8 12h8M7 16h10"],
+      ["right", "По правому краю", "M20 4v16M6 8h10M9 12h7M6 16h10"],
+      ["top", "По верху", "M4 4h16M8 8v10M12 8v7M16 8v10"],
+      ["middle", "По середине", "M4 12h16M8 7v10M12 8v8M16 7v10"],
+      ["bottom", "По низу", "M4 20h16M8 6v10M12 9v7M16 6v10"],
+      ["dist-h", "Равные промежутки по горизонтали", "M4 6v12M20 6v12M8 10h2M14 10h2"],
+      ["dist-v", "Равные промежутки по вертикали", "M6 4h12M6 20h12M10 8v2M10 14v2"]
     ];
     bar.hidden = false;
     bar.innerHTML = actions
       .map(function (item) {
-        return '<button type="button" data-align="' + item[0] + '" title="' + item[1] + '">' + item[1] + "</button>";
+        return (
+          '<button type="button" data-align="' +
+          item[0] +
+          '" title="' +
+          item[1] +
+          '" aria-label="' +
+          item[1] +
+          '"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="' +
+          item[2] +
+          '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>'
+        );
       })
       .join("");
     bar.querySelectorAll("[data-align]").forEach(function (button) {

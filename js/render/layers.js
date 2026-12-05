@@ -39,17 +39,44 @@ export function layerMiniSvg(kind, on) {
     return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4.5 10 8 6 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
   }
 
+export function highlightMatch(text, query) {
+    var value = String(text || "");
+    if (!query) return escapeHtml(value);
+    var lower = value.toLowerCase();
+    var at = lower.indexOf(query);
+    if (at < 0) return escapeHtml(value);
+    return (
+      escapeHtml(value.slice(0, at)) +
+      '<mark class="layer-hit">' +
+      escapeHtml(value.slice(at, at + query.length)) +
+      "</mark>" +
+      escapeHtml(value.slice(at + query.length))
+    );
+  }
+
+export function layerIcon(node) {
+    if (node.type === "checkbox") {
+      if (node.checkKind === "switch") return ICONS.checkSwitch || ICONS.track;
+      if (node.checkKind === "tumbler") return ICONS.checkTumbler || ICONS.check;
+    }
+    if (node.type === "frame") return ICONS.form;
+    return ICONS[(TYPES[node.type] || {}).icon] || ICONS.form;
+  }
+
 export function layerButton(node) {
     var isFrame = node.type === "frame";
     var kind = node.suggested ? "предложение" : isFrame ? "Форма" : node.view;
     var empty = !String(node.title).trim();
     var current = state.selectedIds.indexOf(node.id) >= 0 ? ' aria-current="true"' : "";
-    var icon = isFrame ? ICONS.form : ICONS[(TYPES[node.type] || {}).icon] || ICONS.form;
+    var icon = layerIcon(node);
     var hidden = node.visible === false;
     var locked = !!node.locked;
     var hasKids = !!(node.children && node.children.length);
     var folded = !!state.layerFold[node.id];
     var twistCls = "layer-mini layer-twist" + (hasKids ? "" : " is-empty") + (folded ? " is-closed" : "");
+    var query = String(state.layerQuery || "").trim().toLowerCase();
+    var nameText = node.name || shownTitle(node);
+    var titleText = node.title || "";
     return (
       '<div class="layer-line">' +
       '<button type="button" class="' +
@@ -67,14 +94,20 @@ export function layerButton(node) {
       (hidden ? " is-dim" : "") +
       '" data-id="' +
       node.id +
+      '" title="' +
+      escapeHtml(nameText + (titleText && titleText !== nameText ? " · " + titleText : "")) +
       '"' +
       current +
       ">" +
       icon +
-      '<span class="layer-title' +
+      '<span class="layer-text"><span class="layer-title' +
       (empty ? " is-placeholder" : "") +
       '">' +
-      escapeHtml(node.name || shownTitle(node)) +
+      highlightMatch(nameText, query) +
+      "</span>" +
+      (titleText && titleText !== nameText
+        ? '<span class="layer-sub">' + highlightMatch(titleText, query) + "</span>"
+        : "") +
       "</span>" +
       '<span class="layer-kind">' +
       escapeHtml(kind) +
@@ -187,7 +220,9 @@ dom.layerTree.addEventListener("click", function (event) {
     }
     var row = event.target.closest(".layer-item");
     if (!row) return;
-    select(row.getAttribute("data-id"), event.shiftKey ? "toggle" : "replace");
+    var rowId = row.getAttribute("data-id");
+    if (!event.shiftKey && state.selectedId === rowId && state.selectedIds.length === 1) return;
+    select(rowId, event.shiftKey ? "toggle" : "replace");
   });
 dom.layerTree.addEventListener("dblclick", function (event) {
     if (event.target.closest("[data-layer-fold], [data-layer-eye], [data-layer-lock]")) return;
@@ -254,10 +289,15 @@ window.addEventListener("pointermove", function (event) {
     }
     state.layerDrag.drop = target;
     clearDropHint();
-    if (row) row.classList.add(target.reason ? "is-drop-bad" : "is-drop");
-    if (target.parent) {
-      var host = dom.layerTree.querySelector('.layer-item[data-id="' + target.parent.id + '"]');
-      if (host) host.classList.add(target.reason ? "is-drop-bad" : "is-drop");
+    var intoParent = hint && target.parent && hint.id === target.parent.id;
+    if (target.reason) {
+      if (row) row.classList.add("is-drop-bad");
+    } else if (intoParent) {
+      if (row) row.classList.add("is-drop");
+    } else if (row) {
+      var kids = target.parent ? visibleKids(target.parent, nodes.map(function (node) { return node.id; })) : [];
+      var before = target.visibleIndex < kids.length && kids[target.visibleIndex] && kids[target.visibleIndex].id === hint.id;
+      row.classList.add(before ? "is-insert-before" : "is-insert-after");
     }
     if (dom.statusCanvas) {
       dom.statusCanvas.textContent = target.reason || ("Вставить в «" + parentKindLabel(target.parent) + "»");

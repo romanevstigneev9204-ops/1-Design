@@ -57,6 +57,8 @@ export function armTool(type) {
     state.armedType = type;
     state.canvasTool = null;
     state.activeDockGroup = TYPES[type].group;
+    if (!state.dockLastType) state.dockLastType = {};
+    state.dockLastType[TYPES[type].group] = type;
     if (state.openDockGroup) closeDockMenu();
     else renderPalette();
     syncArmed();

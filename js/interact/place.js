@@ -1,8 +1,8 @@
 import { dom } from "../dom.js";
 import { addElement } from "../model/document.js";
-import { clearDropHint, dropTargetAt, localPointInParent, paintDropHint } from "../model/parent.js";
-import { findNode } from "../model/tree.js";
-import { renderStatus } from "../render/chrome.js";
+import { clearDropHint, dropTargetAt, findLegalHost, localPointInParent, paintDropHint } from "../model/parent.js";
+import { findNode, frameContaining } from "../model/tree.js";
+import { showRefuse } from "../render/chrome.js";
 import { state } from "../state.js";
 import { bodyPoint, placeBox } from "../util.js";
 import { selectCanvasTool } from "./tools.js";
@@ -25,8 +25,10 @@ export function finishPlaceDrag(event) {
     state.ignoreClickUntil = Date.now() + 400;
     if (!drag.type) return;
     if (!target.parent || target.reason) {
-      state.statusNote = (target && target.reason) || "Нет законного родителя";
-      renderStatus();
+      var why = (target && target.reason) || "Нет законного родителя";
+      var host = target && target.parent && target.parent.type === "frame" ? target.parent : findNode(target && target.parent && target.parent.id);
+      var pageFrame = host ? (host.type === "frame" ? host : frameContaining(host.id)) : drag.frame;
+      showRefuse(why, event.clientX, event.clientY, findLegalHost(drag.type, pageFrame));
       return;
     }
     var local = localPointInParent(target.parent, event.clientX, event.clientY);
@@ -34,11 +36,13 @@ export function finishPlaceDrag(event) {
     if (drag.moved) {
       var width = Math.max(16, box.width);
       var height = Math.max(16, box.height);
-      var origin = target.parent.type === "frame" ? { x: box.x, y: box.y } : local;
-      placed = addElement(drag.type, target.parent, origin.x, origin.y, width, height, target.index);
+      placed = addElement(drag.type, target.parent, local.x, local.y, width, height, target.index);
     } else {
-      var click = target.parent.type === "frame" ? { x: Math.max(0, drag.startX), y: Math.max(0, drag.startY) } : local;
-      placed = addElement(drag.type, target.parent, click.x, click.y, undefined, undefined, target.index);
+      placed = addElement(drag.type, target.parent, local.x, local.y, undefined, undefined, target.index);
+    }
+    if (!placed) {
+      var frame = target.parent && (target.parent.type === "frame" ? target.parent : frameContaining(target.parent.id));
+      showRefuse(state.statusNote || "Нет законного родителя", event.clientX, event.clientY, findLegalHost(drag.type, frame));
     }
     if (placed) selectCanvasTool("cursor");
   }
@@ -48,7 +52,13 @@ dom.viewport.addEventListener("pointerdown", function (event) {
     if (!state.armedType || state.canvasTool === "hand" || state.laterTool || state.previewOn || event.button !== 0) return;
     if (event.target.closest(".resize-handle") || event.target.closest(".canvas-float") || event.target.closest(".ruler") || event.target.closest(".component-dock")) return;
     var sheet = event.target.closest(".form-sheet");
-    if (!sheet || !dom.viewport.contains(sheet)) return;
+    if (!sheet || !dom.viewport.contains(sheet)) {
+      if (!event.target.closest(".component-dock") && !event.target.closest(".canvas-float") && !event.target.closest(".ruler")) {
+        showRefuse("Ставить можно только на форму", event.clientX, event.clientY);
+        selectCanvasTool("cursor");
+      }
+      return;
+    }
     var frame = findNode(sheet.getAttribute("data-id"));
     if (!frame) return;
     var body = sheet.querySelector(".form-sheet-body") || sheet;

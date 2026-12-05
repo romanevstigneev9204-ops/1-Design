@@ -1,6 +1,7 @@
 .control {
   border-radius: 4px;
   cursor: pointer;
+  user-select: none;
 }
 
 .control.is-selected {
@@ -15,15 +16,16 @@
 
 .field-row {
   display: grid;
-  grid-template-columns: minmax(108px, 36%) minmax(48px, 1fr);
+  grid-template-columns: minmax(72px, 36%) minmax(48px, 1fr);
   gap: 8px;
   align-items: center;
   width: 100%;
+  min-width: 0;
   padding: 2px;
 }
 
 .control-field:not(.is-sized) > .field-row {
-  min-width: 260px;
+  min-width: 0;
 }
 
 .fake-input {
@@ -172,9 +174,9 @@
 }
 
 .control-children > .control-field:not(.is-sized):not(.is-fill-h) {
-  width: 260px;
-  min-width: 260px;
-  max-width: none;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .control-group:not(.is-fill-h) {
@@ -220,6 +222,7 @@
 
 .js-title {
   overflow-wrap: anywhere;
+  user-select: none;
 }
 
 .is-placeholder {
@@ -437,10 +440,7 @@
   position: relative;
 }
 
-.control.is-selected > .resize-handle[data-edge="nw"],
-.control.is-selected > .resize-handle[data-edge="ne"],
-.control.is-selected > .resize-handle[data-edge="sw"],
-.control.is-selected > .resize-handle[data-edge="se"] {
+.control.is-selected > .resize-handle {
   background: #ffffff;
   border: 1px solid var(--focus);
 }
@@ -467,8 +467,9 @@
 }
 
 .control.is-flow.control-field:not(.is-sized):not(.is-fill-h) {
-  width: 260px;
-  min-width: 260px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .control-children-row > .control.is-flow,
@@ -479,8 +480,9 @@
 
 .control-children-row > .control.is-flow.control-field:not(.is-sized):not(.is-fill-h),
 .control-children[data-grouping="horizontal"] > .control.is-flow.control-field:not(.is-sized):not(.is-fill-h) {
-  width: 260px;
-  min-width: 260px;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
 }
 
 .control-children-row > .control.is-flow.is-fill-h,

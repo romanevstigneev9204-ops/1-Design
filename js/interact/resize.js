@@ -5,7 +5,7 @@ import { applyNodeBox, fitStage } from "../render/canvas.js";
 import { markSelection, syncDocName, updateFrameActions } from "../render/chrome.js";
 import { renderProperties, syncCoordFields } from "../render/properties.js";
 import { state } from "../state.js";
-import { CANVAS_MAX, CANVAS_MIN, CHAR_PX, hostElement, isFlowChild, isFlowParent, isLocked, minNodeSize, nodeSize, usesCharWidth } from "../util.js";
+import { CANVAS_MAX, CANVAS_MIN, CHAR_PX, hostElement, isFlowChild, isFlowParent, isLocked, minNodeSize, MULTI_MIN_H, nodeSize, usesCharWidth } from "../util.js";
 import { applyZoom } from "./camera.js";
 
 export function resizeToPointer(event) {
@@ -84,7 +84,13 @@ export function resizeToPointer(event) {
     }
     node.width = Math.round(width);
     node.height = Math.round(height);
-    if (usesCharWidth(node)) node.widthChars = Math.max(1, Math.round(node.width / CHAR_PX));
+    if (usesCharWidth(node)) {
+      node.widthChars = Math.max(1, Math.round(node.width / CHAR_PX));
+      if (has("s") || has("n") || edge.length > 1) {
+        if (node.height >= MULTI_MIN_H) node.multiline = true;
+        else if (node.multiline && node.height <= 36) node.multiline = false;
+      }
+    }
     applyNodeBox(node, state.resizeDrag.el);
     if (node.type === "frame") {
       fitStage();
@@ -96,6 +102,15 @@ export function resizeToPointer(event) {
 export function hugNode(node) {
     if (!node) return;
     if (node.type === "frame") {
+      var sheet = hostElement(node);
+      var body = sheet ? sheet.querySelector(".form-sheet-body") : null;
+      if (body) {
+        var extraW = Math.max(0, sheet.offsetWidth - body.clientWidth);
+        var extraH = Math.max(0, sheet.offsetHeight - body.clientHeight);
+        node.width = Math.max(200, Math.round(body.scrollWidth + extraW));
+        node.height = Math.max(120, Math.round(body.scrollHeight + extraH));
+        return;
+      }
       var kids = node.children || [];
       if (!kids.length) return;
       var pad = 12;

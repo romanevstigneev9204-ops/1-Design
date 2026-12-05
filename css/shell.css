@@ -98,11 +98,11 @@
 
 .theme-list {
   position: absolute;
-  top: calc(100% + 18px);
-  left: 50%;
+  top: calc(100% + 4px);
+  left: 0;
   right: auto;
-  transform: translateX(-50%);
-  z-index: 5;
+  transform: none;
+  z-index: 50;
   min-width: 148px;
   padding: 6px;
   background: var(--surface);

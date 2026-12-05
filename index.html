@@ -102,8 +102,8 @@
               </div>
             </div>
           </div>
-          <div id="align-bar" class="align-bar" hidden></div>
           <div class="canvas-viewport" id="canvas-viewport">
+            <div id="align-bar" class="align-bar" hidden></div>
             <div id="ruler-corner" class="ruler-corner" hidden></div>
             <div id="ruler-x" class="ruler ruler-x" hidden></div>
             <div id="ruler-y" class="ruler ruler-y" hidden></div>
@@ -112,7 +112,7 @@
               <aside id="guides-settings" class="canvas-float" hidden>
                 <div class="canvas-float-bar">
                   <p class="canvas-float-title">Настройка направляющих</p>
-                  <button type="button" class="canvas-float-fold" id="guides-settings-toggle" aria-expanded="true" title="Свернуть" aria-label="Свернуть">
+                  <button type="button" class="canvas-float-fold" id="guides-settings-toggle" aria-expanded="false" title="Развернуть" aria-label="Развернуть">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 10.4 8 5.6l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
                   </button>
                 </div>
@@ -131,7 +131,7 @@
               <aside id="grid-settings" class="canvas-float" hidden>
                 <div class="canvas-float-bar">
                   <p class="canvas-float-title">Настройка сетки</p>
-                  <button type="button" class="canvas-float-fold" id="grid-settings-toggle" aria-expanded="true" title="Свернуть" aria-label="Свернуть">
+                  <button type="button" class="canvas-float-fold" id="grid-settings-toggle" aria-expanded="false" title="Развернуть" aria-label="Развернуть">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 10.4 8 5.6l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
                   </button>
                 </div>
@@ -172,6 +172,17 @@
       </footer>
     </div>
     <div id="editor-menu" class="editor-menu" hidden role="menu"></div>
+    <div id="refuse-tip" class="refuse-tip" hidden></div>
+    <div id="move-ghost" class="move-ghost" hidden></div>
+    <div id="confirm-dialog" class="confirm-dialog" hidden>
+      <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+        <p id="confirm-text"></p>
+        <div class="confirm-actions">
+          <button type="button" id="confirm-no">Отмена</button>
+          <button type="button" class="confirm-yes" id="confirm-yes">Удалить</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="js/app.js"></script>
   </body>
 </html>

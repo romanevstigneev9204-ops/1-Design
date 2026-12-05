@@ -50,6 +50,7 @@ export function remember() {
 export function undo() {
     if (!state.historyPast.length) return;
     state.historyFuture.push(captureState());
+    state.statusNote = "Отменено";
     restoreState(state.historyPast.pop());
     updateHistoryButtons();
   }
@@ -57,6 +58,7 @@ export function undo() {
 export function redo() {
     if (!state.historyFuture.length) return;
     state.historyPast.push(captureState());
+    state.statusNote = "Повторено";
     restoreState(state.historyFuture.pop());
     updateHistoryButtons();
   }

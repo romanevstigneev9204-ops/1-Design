@@ -10,6 +10,9 @@ export var CANVAS_MIN = -5000;
 export var CANVAS_MAX = 5000;
 export var CANVAS_SIZE = CANVAS_MAX - CANVAS_MIN;
 export var CANVAS_CAPTION = "1С:Проектирование интерфейсов";
+export var FORM_PAD = 12;
+export var MULTI_MIN_H = 56;
+export var DUP_STEP = 16;
 
 
 export function svg(inner) {
@@ -38,18 +41,23 @@ export function typeLabel(type) {
 
 export function parentKindLabel(parent) {
     if (!parent) return "контейнер";
-    if (parent.type === "frame") return "Форма";
+    if (parent.type === "frame") return parent.name || "Форма";
     return typeLabel(parent.type);
   }
 
 export function isFlowParent(node) {
-    return !!(node && FLOW_TYPES[node.type]);
+    return !!(node && (node.type === "frame" || FLOW_TYPES[node.type]));
   }
 
 export function isFlowChild(node) {
     if (!node || node.type === "frame") return false;
     var parent = parentOfNode(node.id);
-    return !!(parent && parent.type !== "frame" && FLOW_TYPES[parent.type]);
+    return !!(parent && isFlowParent(parent));
+  }
+
+export function formInnerWidth(frame) {
+    if (!frame) return 336;
+    return Math.max(80, (frame.width || 360) - FORM_PAD * 2);
   }
 
 export function groupingOf(node) {

@@ -5,7 +5,7 @@ import { adoptReason, moveSelectionOrder, nearestLegalParent, rowDirection } fro
 import { currentPage, findNode, focusSelection, frameContaining, pageOfFrame, parentOfNode, selectionList } from "../model/tree.js";
 import { render, renderStatus } from "../render/chrome.js";
 import { state } from "../state.js";
-import { NUDGE_LARGE, clampCanvas, isFlowChild, isFlowParent, isLocked } from "../util.js";
+import { DUP_STEP, NUDGE_LARGE, clampCanvas, isFlowChild, isFlowParent, isLocked } from "../util.js";
 
 export function nudgeSelection(event) {
     var nodes = selectionList();
@@ -19,11 +19,16 @@ export function nudgeSelection(event) {
     if (event.key === "ArrowDown") dy = step;
     if (!dx && !dy) return;
     var parent = nodes[0].type === "frame" ? null : parentOfNode(nodes[0].id);
-    var sameFlow = parent && isFlowParent(parent) && parent.type !== "frame" && nodes.every(function (node) {
+    var sameFlow = parent && isFlowParent(parent) && nodes.every(function (node) {
       var owner = parentOfNode(node.id);
       return owner && owner.id === parent.id;
     });
-    if (sameFlow && !event.altKey) {
+    if (sameFlow && event.altKey) {
+      remember();
+      duplicateSelection({ silent: true, dx: 0, dy: 0 });
+      return;
+    }
+    if (sameFlow) {
       var horizontal = rowDirection(parent);
       var dir = horizontal ? dx : dy;
       if (!dir) return;
@@ -37,7 +42,12 @@ export function nudgeSelection(event) {
     if (!movable.length) return;
     if (event.altKey) {
       remember();
-      duplicateSelection({ silent: true });
+      var copyStep = event.shiftKey ? DUP_STEP * 2 : DUP_STEP;
+      duplicateSelection({
+        silent: true,
+        dx: dx ? (dx > 0 ? copyStep : -copyStep) : 0,
+        dy: dy ? (dy > 0 ? copyStep : -copyStep) : 0
+      });
       movable = selectionList().filter(function (node) {
         return node.type === "frame" || !isFlowChild(node);
       });
@@ -98,9 +108,9 @@ export function duplicateSelection(opts) {
     var nodes = selectionList();
     if (!nodes.length) return;
     if (!opts || !opts.silent) remember();
-    var dx = 16;
-    var dy = 16;
-    if (nodes.length === 1 && state.dupLink && state.dupLink.nextId === nodes[0].id) {
+    var dx = opts && typeof opts.dx === "number" ? opts.dx : DUP_STEP;
+    var dy = opts && typeof opts.dy === "number" ? opts.dy : DUP_STEP;
+    if (!(opts && typeof opts.dx === "number") && nodes.length === 1 && state.dupLink && state.dupLink.nextId === nodes[0].id) {
       var prev = findNode(state.dupLink.prevId);
       if (prev && typeof prev.x === "number" && typeof nodes[0].x === "number") {
         dx = nodes[0].x - prev.x;
