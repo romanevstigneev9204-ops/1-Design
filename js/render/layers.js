@@ -64,8 +64,6 @@ export function layerIcon(node) {
   }
 
 export function layerButton(node) {
-    var isFrame = node.type === "frame";
-    var kind = node.suggested ? "предложение" : isFrame ? "Форма" : node.view;
     var empty = !String(node.title).trim();
     var current = state.selectedIds.indexOf(node.id) >= 0 ? ' aria-current="true"' : "";
     var icon = layerIcon(node);
@@ -108,9 +106,6 @@ export function layerButton(node) {
       (titleText && titleText !== nameText
         ? '<span class="layer-sub">' + highlightMatch(titleText, query) + "</span>"
         : "") +
-      "</span>" +
-      '<span class="layer-kind">' +
-      escapeHtml(kind) +
       "</span></button>" +
       '<button type="button" class="layer-mini' +
       (hidden ? " is-off" : "") +
@@ -192,6 +187,7 @@ dom.layerTree.addEventListener("click", function (event) {
       state.skipLayerClick = false;
       return;
     }
+    if (event.target.closest(".inline-edit")) return;
     var fold = event.target.closest("[data-layer-fold]");
     if (fold) {
       var foldId = fold.getAttribute("data-layer-fold");
@@ -221,10 +217,20 @@ dom.layerTree.addEventListener("click", function (event) {
     var row = event.target.closest(".layer-item");
     if (!row) return;
     var rowId = row.getAttribute("data-id");
-    if (!event.shiftKey && state.selectedId === rowId && state.selectedIds.length === 1) return;
+    var nameEl = event.target.closest(".layer-title");
+    if (nameEl && !row.contains(nameEl)) nameEl = null;
+    var wasSelected = !!(state.layerPress && state.layerPress.nodeId === rowId && state.layerPress.wasSelected);
+    var single = !event.shiftKey && state.selectedId === rowId && state.selectedIds.length === 1;
+    if (nameEl && single && wasSelected) {
+      var node = findNode(rowId);
+      if (node) startInlineEdit(node, "name", nameEl);
+      return;
+    }
+    if (single && wasSelected) return;
     select(rowId, event.shiftKey ? "toggle" : "replace");
   });
 dom.layerTree.addEventListener("dblclick", function (event) {
+    if (event.target.closest(".inline-edit")) return;
     if (event.target.closest("[data-layer-fold], [data-layer-eye], [data-layer-lock]")) return;
     var row = event.target.closest(".layer-item");
     if (!row) return;
@@ -234,15 +240,18 @@ dom.layerTree.addEventListener("dblclick", function (event) {
   });
 dom.layerTree.addEventListener("pointerdown", function (event) {
     if (event.button !== 0 || state.previewOn) return;
+    if (event.target.closest(".inline-edit")) return;
     if (event.target.closest("[data-layer-fold], [data-layer-eye], [data-layer-lock]")) return;
     var row = event.target.closest(".layer-item");
     if (!row || !dom.layerTree.contains(row)) return;
     var id = row.getAttribute("data-id");
     if (!id) return;
-    if (state.selectedIds.indexOf(id) < 0) {
+    var wasSelected = state.selectedIds.indexOf(id) >= 0;
+    if (!wasSelected) {
       state.selectedIds = [id];
       state.selectedId = id;
     }
+    state.layerPress = { nodeId: id, wasSelected: wasSelected };
     state.layerDrag = {
       id: event.pointerId,
       startY: event.clientY,

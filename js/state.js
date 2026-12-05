@@ -50,6 +50,7 @@ export var state = {
   handDrag: null,
   ignoreClickUntil: 0,
   skipLayerClick: false,
+  layerPress: null,
   layerDrag: null,
   resizeDrag: null,
   placeDrag: null,

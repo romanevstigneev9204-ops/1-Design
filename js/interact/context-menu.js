@@ -110,6 +110,7 @@ export function startInlineEdit(node, field, target) {
           node.title = input.value;
         }
       }
+      if (input.parentNode) input.parentNode.removeChild(input);
       render();
     }
     input.addEventListener("keydown", function (event) {
