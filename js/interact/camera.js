@@ -51,8 +51,6 @@ export function clampPan() {
 export function applyZoom() {
     clampPan();
     dom.stage.style.transform = "scale(" + state.zoom + ")";
-    dom.scaler.style.width = Math.ceil(dom.stage.offsetWidth * state.zoom) + "px";
-    dom.scaler.style.height = Math.ceil(dom.stage.offsetHeight * state.zoom) + "px";
     dom.scaler.style.transform = "translate(" + state.panX + "px," + state.panY + "px)";
     if (dom.zoomLabel) dom.zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
     drawRulers();

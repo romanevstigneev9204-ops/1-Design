@@ -122,6 +122,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  contain: paint;
   background-color: var(--canvas);
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 16px 16px;
@@ -139,7 +140,12 @@
 }
 
 .canvas-scaler {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
   z-index: 0;
 }
 
@@ -148,6 +154,7 @@
   top: 0;
   left: 0;
   transform-origin: 0 0;
+  contain: layout style size;
 }
 
 .canvas-empty {
