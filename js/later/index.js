@@ -9,7 +9,7 @@ import { paintTitles } from "../render/html.js";
 import { renderPalette } from "../render/palette.js";
 import { bindIconSet, bindIconToggle, bindSelect, bindText, fieldRow, ICON, iconSet, iconToggle, renderProperties, sameField, selectBox } from "../render/properties.js";
 import { state } from "../state.js";
-import { CANVAS_MIN, canvasOffset, canHugContent, escapeHtml, hugsContent, parentLabel, setHugContent, worldPoint } from "../util.js";
+import { CANVAS_MIN, canvasOffset, canHugContent, escapeHtml, hugsContent, paintTitleGap, parentLabel, setHugContent, titleControlVisible, titleGapOf, titlePositionOf, usesTitleControl, worldPoint } from "../util.js";
 
 export var LINKABLE = { button: true, commandButton: true, hyperlink: true, commandHyperlink: true };
 
@@ -345,7 +345,8 @@ export function copyProperties() {
     state.styleClip = {
       visible: node.visible !== false,
       enabled: node.enabled !== false,
-      titlePosition: node.titlePosition || "left",
+      titlePosition: titlePositionOf(node),
+      titleGap: usesTitleControl(node) ? titleGapOf(node) : null,
       width: typeof node.width === "number" ? node.width : null
     };
     state.statusNote = "Скопированы видимость, доступность, положение заголовка и ширина";
@@ -365,6 +366,9 @@ export function pasteProperties() {
       node.visible = state.styleClip.visible;
       node.enabled = state.styleClip.enabled;
       node.titlePosition = state.styleClip.titlePosition;
+      if (typeof state.styleClip.titleGap === "number" && usesTitleControl(node)) {
+        node.titleGap = state.styleClip.titleGap;
+      }
       if (typeof state.styleClip.width === "number") {
         if (canHugContent(node) && hugsContent(node)) setHugContent(node, false);
         node.width = state.styleClip.width;
@@ -379,7 +383,7 @@ export function laterPropertyRows(nodes) {
     var html = "";
     var visible = sameField(nodes, function (item) { return item.visible === false ? "no" : "yes"; });
     var enabled = sameField(nodes, function (item) { return item.enabled === false ? "no" : "yes"; });
-    var position = sameField(nodes, function (item) { return item.titlePosition || "left"; });
+    var position = sameField(nodes, function (item) { return titlePositionOf(item); });
     html += fieldRow(
       "Видимость",
       iconToggle(
@@ -406,6 +410,17 @@ export function laterPropertyRows(nodes) {
           position.mixed
         )
       );
+      if (nodes.every(titleControlVisible)) {
+        var titleGap = sameField(nodes, function (item) { return titleGapOf(item); });
+        html += fieldRow(
+          '<label for="prop-title-gap">Расстояние до поля</label>',
+          '<label class="metric-field"><span>px</span><input id="prop-title-gap" class="title-input coord-input" type="number" min="0" max="200" step="1" value="' +
+            (titleGap.mixed ? "" : titleGap.value) +
+            '" placeholder="' +
+            (titleGap.mixed ? "Смешано" : "") +
+            '"></label>'
+        );
+      }
       var data = sameField(nodes, function (item) { return item.dataPath || ""; });
       html += fieldRow('<label for="prop-data">Путь к данным</label>', '<input id="prop-data" class="title-input" value="' + escapeHtml(data.mixed ? "" : data.value) + '" placeholder="' + (data.mixed ? "Смешано" : "") + '">');
       var condition = sameField(nodes, function (item) { return item.condition || ""; });
@@ -470,6 +485,57 @@ export function laterPropertyExtra(nodes) {
     return html;
   }
 
+export function bindTitleGap(nodes) {
+    var el = document.getElementById("prop-title-gap");
+    if (!el) return;
+    function write(raw) {
+      var gap = parseInt(raw, 10);
+      if (!isFinite(gap) || gap < 0) return;
+      gap = Math.min(200, Math.round(gap));
+      nodes.forEach(function (node) {
+        if (!usesTitleControl(node)) return;
+        node.titleGap = gap;
+        paintTitleGap(node);
+      });
+    }
+    var noted = false;
+    el.addEventListener("input", function () {
+      if (!noted) {
+        remember();
+        noted = true;
+      }
+      write(el.value);
+    });
+    el.addEventListener("change", function () {
+      render();
+    });
+    var label = el.previousElementSibling;
+    if (!label) return;
+    label.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      var startX = event.clientX;
+      var startVal = Number(el.value);
+      if (!isFinite(startVal)) startVal = titleGapOf(nodes[0]);
+      function move(ev) {
+        var next = Math.max(0, Math.min(200, Math.round(startVal + (ev.clientX - startX) / 2)));
+        el.value = String(next);
+        if (!noted) {
+          remember();
+          noted = true;
+        }
+        write(next);
+      }
+      function up() {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        render();
+      }
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+  }
+
 export function bindLaterProperties(nodes) {
     bindIconToggle("prop-visible", function (value) {
       nodes.forEach(function (node) {
@@ -484,6 +550,7 @@ export function bindLaterProperties(nodes) {
     bindIconSet("prop-title-pos", function (value) {
       nodes.forEach(function (node) { if (node.type !== "frame") node.titlePosition = value; });
     });
+    bindTitleGap(nodes);
     bindSelect("prop-client-only", function (value) {
       nodes.forEach(function (node) { if (node.type !== "frame") node.clientOnly = value; });
     });

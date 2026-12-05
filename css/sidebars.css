@@ -339,6 +339,11 @@ body.is-resizing-left {
   min-width: 48px;
 }
 
+.property-row .metric-field {
+  flex: 0 1 88px;
+  max-width: 96px;
+}
+
 .metric-line > .prop-icon {
   flex: 0 0 22px;
 }

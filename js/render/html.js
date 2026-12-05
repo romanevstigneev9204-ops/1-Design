@@ -1,5 +1,5 @@
 import { state } from "../state.js";
-import { childrenAlignClass, clientHides, escapeHtml, groupCollapsed, groupingOf, hugsContent, isFlowChild, isLocked, paintColor, shownTitle } from "../util.js";
+import { childrenAlignClass, clientHides, escapeHtml, groupCollapsed, groupingOf, hugsContent, isFlowChild, isLocked, paintColor, shownTitle, titleGapOf, titlePositionOf, usesTitleControl } from "../util.js";
 import { resizeHandlesHtml } from "./canvas.js";
 import { renderControls } from "./controls.js";
 
@@ -37,8 +37,9 @@ export function shell(node, className, body) {
     if (node.condition) flags += " has-condition";
     if (node.visible === false) flags += " is-hidden";
     if (node.enabled === false) flags += " is-disabled";
-    if (node.titlePosition === "top") flags += " is-title-top";
-    if (node.titlePosition === "none") flags += " is-title-none";
+    var titlePos = titlePositionOf(node);
+    if (titlePos === "top") flags += " is-title-top";
+    if (titlePos === "none") flags += " is-title-none";
     if (node.fragmentRole) flags += " is-fragment-" + node.fragmentRole;
     if (node.link) flags += " has-link";
     if (clientHides(node)) flags += " is-client-off";
@@ -60,6 +61,7 @@ export function shell(node, className, body) {
     if (!hug && node.stretchV !== "yes" && typeof node.height === "number") style += (style ? ";" : "") + "height:" + node.height + "px";
     if (node.font) style += (style ? ";" : "") + "font-family:" + escapeHtml(node.font);
     if (paintColor(node.color)) style += (style ? ";" : "") + "color:" + paintColor(node.color);
+    if (usesTitleControl(node)) style += (style ? ";" : "") + "--title-gap:" + titleGapOf(node) + "px";
     if (style) style = ' style="' + style + '"';
     var handles = node.id === state.selectedId && state.selectedIds.length === 1 ? resizeHandlesHtml() : "";
     return (

@@ -69,8 +69,10 @@ export function renderControl(node) {
       var radioBody =
         node.radioKind === "tumbler"
           ? '<div class="tumbler-bar"><span class="is-on">Вариант 1</span><span>Вариант 2</span></div>'
-          : '<div class="radio-option"><span class="radio-dot is-on" aria-hidden="true"></span><span>Вариант 1</span></div>' +
-            '<div class="radio-option"><span class="radio-dot" aria-hidden="true"></span><span>Вариант 2</span></div>';
+          : '<div class="radio-list">' +
+            '<div class="radio-option"><span class="radio-dot is-on" aria-hidden="true"></span><span>Вариант 1</span></div>' +
+            '<div class="radio-option"><span class="radio-dot" aria-hidden="true"></span><span>Вариант 2</span></div>' +
+            "</div>";
       return shell(node, "control-radio", titleHtml(node) + radioBody);
     }
     if (kind === "progress") {

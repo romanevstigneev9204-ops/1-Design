@@ -216,6 +216,91 @@ export function shownTitle(node) {
     return node.title;
   }
 
+export var TITLE_GAP_TYPES = {
+    input: true,
+    labelField: true,
+    checkbox: true,
+    radio: true,
+    progress: true,
+    track: true,
+    pictureField: true,
+    calendar: true,
+    period: true,
+    textDoc: true,
+    spreadsheet: true,
+    formatted: true,
+    html: true,
+    pdf: true,
+    chart: true,
+    gantt: true,
+    dendrogram: true,
+    geo: true,
+    schema: true,
+    planner: true,
+    table: true,
+    decorationPicture: true
+  };
+
+export var TITLE_TOP_DEFAULT = {
+    radio: true,
+    progress: true,
+    track: true,
+    pictureField: true,
+    calendar: true,
+    period: true,
+    textDoc: true,
+    spreadsheet: true,
+    formatted: true,
+    html: true,
+    pdf: true,
+    chart: true,
+    gantt: true,
+    dendrogram: true,
+    geo: true,
+    schema: true,
+    planner: true,
+    table: true,
+    decorationPicture: true
+  };
+
+export function usesTitleControl(node) {
+    return !!(node && TITLE_GAP_TYPES[node.type]);
+  }
+
+export function titlePositionOf(node) {
+    if (!node || node.type === "frame") return "none";
+    if (node.titlePosition === "top" || node.titlePosition === "none" || node.titlePosition === "left") {
+      return node.titlePosition;
+    }
+    return TITLE_TOP_DEFAULT[node.type] ? "top" : "left";
+  }
+
+export function titleControlVisible(node) {
+    return usesTitleControl(node) && titlePositionOf(node) !== "none";
+  }
+
+export function defaultTitleGap(node) {
+    if (!node) return 8;
+    if (node.type === "radio") return 6;
+    if (node.canvas === "stub") return 4;
+    if (node.type === "progress" || node.type === "track" || node.type === "calendar") return 0;
+    return 8;
+  }
+
+export function titleGapOf(node) {
+    if (!node) return 8;
+    if (typeof node.titleGap === "number" && isFinite(node.titleGap)) {
+      return Math.max(0, Math.round(node.titleGap));
+    }
+    return defaultTitleGap(node);
+  }
+
+export function paintTitleGap(node) {
+    var el = hostElement(node);
+    if (!el || !usesTitleControl(node)) return;
+    el.style.setProperty("--title-gap", titleGapOf(node) + "px");
+  }
+
 export function escapeHtml(value) {
     return String(value)
       .replace(/&/g, "&amp;")

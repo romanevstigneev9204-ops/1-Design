@@ -17,7 +17,7 @@
 .field-row {
   display: grid;
   grid-template-columns: minmax(72px, 36%) minmax(48px, 1fr);
-  gap: 8px;
+  gap: var(--title-gap, 8px);
   align-items: center;
   width: 100%;
   min-width: 0;
@@ -45,10 +45,15 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--title-gap, 8px);
   width: max-content;
   max-width: 100%;
   padding: 4px 2px;
+}
+
+.control-check.is-title-top {
+  flex-direction: column-reverse;
+  align-items: flex-start;
 }
 
 .check-box {
@@ -75,16 +80,27 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--title-gap, 6px);
   width: max-content;
   max-width: 100%;
   padding: 4px 2px;
 }
 
+.control-radio:not(.is-title-top):not(.is-title-none) {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .radio-option {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--title-gap, 6px);
 }
 
 .radio-dot {
@@ -114,8 +130,20 @@
 }
 
 .control-table,
+.control-picture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--title-gap, 8px);
+  padding: 8px;
+}
+
+.control-table:not(.is-title-top):not(.is-title-none),
+.control-picture:not(.is-title-top):not(.is-title-none) {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
 .control-group,
-.control-picture,
 .control-commands {
   display: flex;
   flex-direction: column;
@@ -314,13 +342,34 @@
   color: var(--text);
 }
 
+.control-progress,
+.control-track,
+.control-calendar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--title-gap, 0px);
+}
+
+.control-progress:not(.is-title-top):not(.is-title-none),
+.control-track:not(.is-title-top):not(.is-title-none),
+.control-calendar:not(.is-title-top):not(.is-title-none) {
+  flex-direction: row;
+  align-items: center;
+}
+
 .control-stub {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--title-gap, 4px);
   padding: 10px 12px;
   border: 1px dashed #b7bec8;
   background: #f8f9fb;
+}
+
+.control-stub:not(.is-title-top):not(.is-title-none) {
+  flex-direction: row;
+  align-items: center;
 }
 
 .stub-view {
@@ -704,7 +753,8 @@
   opacity: 0.45;
 }
 
-.control.is-title-top .field-row {
+.control.is-title-top .field-row,
+.control.is-title-none .field-row {
   grid-template-columns: 1fr;
 }
 
