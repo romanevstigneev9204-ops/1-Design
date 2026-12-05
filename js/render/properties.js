@@ -1,4 +1,4 @@
-import { FLOW_TYPES, TYPES } from "../catalog.js";
+import { BUTTON_KIND_PAIRS, BUTTON_TYPES, FLOW_TYPES, TYPES } from "../catalog.js";
 import { renderMeasures } from "../chrome/rulers-guides.js";
 import { dom } from "../dom.js";
 import { applyZoom } from "../interact/camera.js";
@@ -6,10 +6,10 @@ import { deleteSelectedFrame } from "../interact/clipboard.js";
 import { bindLaterProperties, laterPropertyExtra, laterPropertyRows, syncFragmentField } from "../later/index.js";
 import { applyElementName, nameTaken } from "../model/document.js";
 import { remember } from "../model/history.js";
-import { currentPage, selectionList } from "../model/tree.js";
+import { currentPage, frameContaining, selectionList } from "../model/tree.js";
 import { hideDockTip, watchDockTips } from "./palette.js";
 import { state } from "../state.js";
-import { applyCharWidth, canHugContent, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, hugsContent, identValid, isFlowChild, MULTI_MIN_H, nodeSize, setHugContent, titleControlVisible, titleGapOf, usesCharWidth } from "../util.js";
+import { applyCharWidth, applyFormHeight, applyFormWidth, canHugContent, charWidthOf, clampCanvas, colorLabel, colorOrAuto, escapeHtml, fontLabel, fontOrStyle, formHeightOf, formWidthOf, groupingOf, hostElement, hugsContent, identValid, isButtonType, isFlowChild, MULTI_MIN_H, nodeSize, pictureLabel, setHugContent, titleControlVisible, titleGapOf, titleHeightOf, usesCharWidth } from "../util.js";
 import { applyFrameBox, applyNodeBox, fitStage } from "./canvas.js";
 import { markSelection, render, renderStatus, showRefuse, syncDocName } from "./chrome.js";
 import { paintTitles } from "./html.js";
@@ -82,6 +82,7 @@ export function renderProperties() {
     var many = nodes.length > 1;
     var isFrame = node.type === "frame";
     var spec = isFrame ? null : TYPES[node.type];
+    var buttons = nodes.every(isButtonType);
     var kind = many ? "Выбрано: " + nodes.length : spec ? spec.label : "Форма";
     var viewField = sameField(nodes, function (item) {
       return item.type === "frame" ? "Управляемая форма" : item.view;
@@ -113,29 +114,44 @@ export function renderProperties() {
         '<p id="prop-name-hint" class="prop-error" hidden>буква или «_», далее буквы, цифры и «_»</p>' +
         "</dd></div>";
     var viewRow = '<div class="property-row"><dt>Вид</dt><dd>' + escapeHtml(view) + "</dd></div>";
-    dom.propertiesMount.innerHTML =
-      '<div class="prop-head">' +
-      '<h3 class="properties-kind">' +
-      escapeHtml(kind) +
-      "</h3>" +
-      '<p class="properties-note">' +
-      escapeHtml(view) +
-      "</p>" +
-      "</div>" +
-      propSection("Положение", positionFields(nodes)) +
-      propSection("Макет", layoutFields(nodes)) +
-      propSection("Оформление", appearanceFields(nodes)) +
-      propSection(
-        "Платформа",
-        '<dl class="property-list">' +
-          nameRow +
-          titleRow +
-          viewRow +
-          platformKindRows(nodes) +
-          laterPropertyRows(nodes) +
-          "</dl>"
-      ) +
-      laterPropertyExtra(nodes);
+    if (buttons) {
+      dom.propertiesMount.innerHTML =
+        '<div class="prop-head prop-head-1c">' +
+        '<div class="prop-head-row">' +
+        '<h3 class="properties-kind">Кнопка 1С</h3>' +
+        '<span class="prop-version">8.3</span>' +
+        "</div>" +
+        '<p class="properties-note">Управляемая форма</p>' +
+        "</div>" +
+        propSection("Положение", positionFields(nodes)) +
+        propSection("Макет", layoutFields(nodes)) +
+        buttonOneCSections(nodes) +
+        laterPropertyExtra(nodes);
+    } else {
+      dom.propertiesMount.innerHTML =
+        '<div class="prop-head">' +
+        '<h3 class="properties-kind">' +
+        escapeHtml(kind) +
+        "</h3>" +
+        '<p class="properties-note">' +
+        escapeHtml(view) +
+        "</p>" +
+        "</div>" +
+        propSection("Положение", positionFields(nodes)) +
+        propSection("Макет", layoutFields(nodes)) +
+        propSection("Оформление", appearanceFields(nodes)) +
+        propSection(
+          "Платформа",
+          '<dl class="property-list">' +
+            nameRow +
+            titleRow +
+            viewRow +
+            platformKindRows(nodes) +
+            laterPropertyRows(nodes) +
+            "</dl>"
+        ) +
+        laterPropertyExtra(nodes);
+    }
 
     var titleInput = document.getElementById("prop-title");
     if (titleInput && !titleInput.readOnly) {
@@ -210,6 +226,7 @@ export function renderProperties() {
     bindSize(nodes);
     bindMetricScrub(nodes);
     bindPlatformProperties(nodes);
+    bindButtonProperties(nodes);
     bindLaterProperties(nodes);
     var deleteButton = document.getElementById("delete-frame-prop");
     if (deleteButton) deleteButton.addEventListener("click", deleteSelectedFrame);
@@ -236,6 +253,7 @@ export function metricInput(id, label, field) {
 export function positionFields(nodes) {
     var charMode = nodes.length && nodes.every(usesCharWidth);
     var flow = nodes.length && nodes.every(isFlowChild);
+    var buttons = nodes.length && nodes.every(isButtonType);
     var xField = sameField(nodes, function (item) {
       return Math.round(typeof item.x === "number" ? item.x : 0);
     });
@@ -248,15 +266,15 @@ export function positionFields(nodes) {
     var hField = sameField(nodes, function (item) {
       return nodeSize(item).h;
     });
-    var html = '<div class="prop-metrics">';
+    var html = "";
     if (!flow) {
       html += metricInput("prop-x", "X", xField) + metricInput("prop-y", "Y", yField);
     }
-    html +=
-      metricInput("prop-w", charMode ? "Символы" : "W", wField) +
-      metricInput("prop-h", "H", hField) +
-      "</div>";
-    return html;
+    if (!buttons) {
+      html += metricInput("prop-w", charMode ? "Символы" : "W", wField) + metricInput("prop-h", "H", hField);
+    }
+    if (!html) return "";
+    return '<div class="prop-metrics">' + html + "</div>";
   }
 
 export function appearanceFields(nodes) {
@@ -571,6 +589,12 @@ export function syncCoordFields(node) {
     if (yInput && document.activeElement !== yInput) yInput.value = String(node.y);
     if (wInput && document.activeElement !== wInput) wInput.value = String(charMode ? charWidthOf(node) : size.w);
     if (hInput && document.activeElement !== hInput) hInput.value = String(size.h);
+    var formW = document.getElementById("prop-form-w");
+    var formH = document.getElementById("prop-form-h");
+    var titleH = document.getElementById("prop-title-h");
+    if (formW && document.activeElement !== formW) formW.value = String(formWidthOf(node));
+    if (formH && document.activeElement !== formH) formH.value = String(formHeightOf(node));
+    if (titleH && document.activeElement !== titleH) titleH.value = String(titleHeightOf(node));
     if (node) syncHugSelect([node]);
   }
 
@@ -585,6 +609,204 @@ export function fieldRow(label, inner) {
       inner +
       "</dd></div>"
     );
+  }
+
+export function checkRow(id, label, field) {
+    var checked = !field.mixed && field.value === "yes";
+    var text = field.mixed ? "Смешано" : checked ? "Да" : "Нет";
+    return fieldRow(
+      label,
+      '<label class="prop-check"><input id="' +
+        id +
+        '" type="checkbox"' +
+        (checked ? " checked" : "") +
+        (field.mixed ? ' data-mixed="1"' : "") +
+        '><span id="' +
+        id +
+        '-label">' +
+        text +
+        "</span></label>"
+    );
+  }
+
+export function pickItems(items) {
+    return items
+      .map(function (item) {
+        return (
+          '<button type="button" class="prop-pick-item" data-pick-value="' +
+          escapeHtml(item[0]) +
+          '">' +
+          escapeHtml(item[1]) +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+
+export function pickerRow(id, label, text, mixed, menuHtml) {
+    return fieldRow(
+      label,
+      '<div class="prop-picker">' +
+        '<input id="' +
+        id +
+        '" class="title-input" type="text" readonly tabindex="0" value="' +
+        escapeHtml(mixed ? "" : text) +
+        '" placeholder="' +
+        (mixed ? "Смешано" : "") +
+        '">' +
+        '<button type="button" class="prop-ellipsis" id="' +
+        id +
+        '-pick" aria-label="Выбрать" data-picker="' +
+        id +
+        '">…</button>' +
+        '<div class="prop-pick-menu" id="' +
+        id +
+        '-menu" hidden>' +
+        menuHtml +
+        "</div></div>"
+    );
+  }
+
+export function numberRow(id, label, field) {
+    return fieldRow(
+      label,
+      '<input id="' +
+        id +
+        '" class="title-input" type="number" min="0" step="1" value="' +
+        (field.mixed ? "" : field.value) +
+        '" placeholder="' +
+        (field.mixed ? "Смешано" : "") +
+        '">'
+    );
+  }
+
+export function buttonOneCSections(nodes) {
+    var titleField = sameField(nodes, function (item) { return item.title; });
+    var kindField = sameField(nodes, function (item) { return item.type; });
+    var displayField = sameField(nodes, function (item) { return item.buttonDisplay || "text"; });
+    var pictureField = sameField(nodes, function (item) { return item.picture || ""; });
+    var tipField = sameField(nodes, function (item) { return item.tooltipDisplay || "auto"; });
+    var visible = sameField(nodes, function (item) { return item.visible === false ? "no" : "yes"; });
+    var enabled = sameField(nodes, function (item) { return item.enabled === false ? "no" : "yes"; });
+    var defBtn = sameField(nodes, function (item) { return item.defaultButton ? "yes" : "no"; });
+    var marked = sameField(nodes, function (item) { return item.marked ? "yes" : "no"; });
+    var widthField = sameField(nodes, function (item) { return formWidthOf(item); });
+    var heightField = sameField(nodes, function (item) { return formHeightOf(item); });
+    var titleHField = sameField(nodes, function (item) { return titleHeightOf(item); });
+    var backField = sameField(nodes, function (item) { return colorOrAuto(item.backColor); });
+    var textField = sameField(nodes, function (item) { return colorOrAuto(item.textColor); });
+    var borderField = sameField(nodes, function (item) { return colorOrAuto(item.borderColor); });
+    var fontField = sameField(nodes, function (item) { return fontOrStyle(item.fontStyle); });
+    var pictureMenu =
+      pickItems([
+        ["", "Не задана"],
+        ["Найти", "Найти"],
+        ["Справка", "Справка"],
+        ["Отмена", "Отмена"],
+        ["Записать", "Записать"],
+        ["ЗаписатьИЗакрыть", "ЗаписатьИЗакрыть"]
+      ]);
+    var fontMenu = pickItems([
+      ["style", "Из стиля"],
+      ["Arial", "Arial"],
+      ["Times New Roman", "Times New Roman"],
+      ["Courier New", "Courier New"]
+    ]);
+    function colorMenu(id, current) {
+      var hex = paintColorSafe(current) || "#ffffff";
+      return (
+        pickItems([["auto", "Авто"]]) +
+        '<label class="prop-pick-item prop-pick-color">Цвет<input id="' +
+        id +
+        '-native" type="color" value="' +
+        hex +
+        '"></label>'
+      );
+    }
+    var basics =
+      '<dl class="property-list">' +
+      fieldRow(
+        '<label for="prop-title">Заголовок</label>',
+        '<input id="prop-title" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
+          escapeHtml(titleField.mixed ? "" : titleField.value) +
+          '" placeholder="' +
+          (titleField.mixed ? "Смешано" : "") +
+          '">'
+      ) +
+      fieldRow("Вид", selectBox("prop-button-kind", kindField.value || "button", BUTTON_KIND_PAIRS, kindField.mixed)) +
+      "</dl>";
+    var present =
+      '<dl class="property-list">' +
+      fieldRow(
+        "Отображение",
+        selectBox(
+          "prop-button-display",
+          displayField.value || "text",
+          [
+            ["auto", "Авто"],
+            ["text", "Текст"],
+            ["picture", "Картинка"],
+            ["pictureAndText", "Картинка и текст"]
+          ],
+          displayField.mixed
+        )
+      ) +
+      pickerRow("prop-picture", "Картинка", pictureLabel(pictureField.value), pictureField.mixed, pictureMenu) +
+      fieldRow(
+        "Отображение подсказки",
+        selectBox(
+          "prop-tooltip-display",
+          tipField.value || "auto",
+          [
+            ["auto", "Авто"],
+            ["none", "Нет"],
+            ["balloon", "Всплывающая"]
+          ],
+          tipField.mixed
+        )
+      ) +
+      "</dl>";
+    var stateBlock =
+      '<dl class="property-list">' +
+      checkRow("prop-visible-check", "Видимость", visible) +
+      checkRow("prop-enabled-check", "Доступность", enabled) +
+      checkRow("prop-default-check", "Кнопка по умолчанию", defBtn) +
+      checkRow("prop-marked-check", "Пометка", marked) +
+      "</dl>";
+    var place =
+      '<dl class="property-list">' +
+      numberRow("prop-form-w", "Ширина", widthField) +
+      numberRow("prop-form-h", "Высота", heightField) +
+      numberRow("prop-title-h", "Высота заголовка", titleHField) +
+      "</dl>";
+    var look =
+      '<dl class="property-list">' +
+      pickerRow("prop-back-color", "Цвет фона", colorLabel(backField.value), backField.mixed, colorMenu("prop-back-color", backField.value)) +
+      pickerRow("prop-text-color", "Цвет текста", colorLabel(textField.value), textField.mixed, colorMenu("prop-text-color", textField.value)) +
+      pickerRow("prop-border-color", "Цвет рамки", colorLabel(borderField.value), borderField.mixed, colorMenu("prop-border-color", borderField.value)) +
+      pickerRow("prop-font-style", "Шрифт", fontLabel(fontField.value), fontField.mixed, fontMenu) +
+      "</dl>";
+    return (
+      '<div class="prop-1c">' +
+      propSection("Основные", basics) +
+      propSection("Представление", present) +
+      propSection("Состояние", stateBlock) +
+      propSection("Размещение", place) +
+      propSection("Оформление", look) +
+      "</div>"
+    );
+  }
+
+function paintColorSafe(value) {
+    var raw = colorOrAuto(value);
+    if (raw === "auto") return "";
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) {
+      if (raw.length === 4) {
+        return "#" + raw.charAt(1) + raw.charAt(1) + raw.charAt(2) + raw.charAt(2) + raw.charAt(3) + raw.charAt(3);
+      }
+      return raw;
+    }
+    return "";
   }
 
 export function selectBox(id, value, pairs, mixed) {
@@ -797,6 +1019,157 @@ export function bindPlatformProperties(nodes) {
       if (!isFinite(gap) || gap < 0) return;
       nodes.forEach(function (node) { node.childGap = gap; });
     });
+  }
+
+export function bindButtonProperties(nodes) {
+    if (!nodes.length || !nodes.every(isButtonType)) return;
+    bindSelect("prop-button-kind", function (value) {
+      var spec = TYPES[value];
+      if (!spec || !BUTTON_TYPES[value]) return;
+      nodes.forEach(function (node) {
+        node.type = value;
+        node.canvas = spec.canvas;
+        node.view = spec.view;
+      });
+    });
+    bindSelect("prop-button-display", function (value) {
+      nodes.forEach(function (node) { node.buttonDisplay = value; });
+    });
+    bindSelect("prop-tooltip-display", function (value) {
+      nodes.forEach(function (node) { node.tooltipDisplay = value; });
+    });
+    bindCheck("prop-visible-check", function (on) {
+      nodes.forEach(function (node) {
+        node.visible = on;
+        if (node.fragmentRole === "instance") node.overrideVisible = true;
+        if (node.fragmentRole === "master") syncFragmentField(node, "visible");
+      });
+    });
+    bindCheck("prop-enabled-check", function (on) {
+      nodes.forEach(function (node) { node.enabled = on; });
+    });
+    bindCheck("prop-default-check", function (on) {
+      nodes.forEach(function (node) {
+        setDefaultButton(node, on);
+      });
+    });
+    bindCheck("prop-marked-check", function (on) {
+      nodes.forEach(function (node) { node.marked = on; });
+    });
+    bindText("prop-form-w", function (value) {
+      var chars = parseInt(value, 10);
+      if (!isFinite(chars) || chars < 0) return;
+      nodes.forEach(function (node) {
+        applyFormWidth(node, chars);
+        applyNodeBox(node, hostElement(node));
+      });
+    });
+    bindText("prop-form-h", function (value) {
+      var lines = parseInt(value, 10);
+      if (!isFinite(lines) || lines < 0) return;
+      nodes.forEach(function (node) {
+        applyFormHeight(node, lines);
+        applyNodeBox(node, hostElement(node));
+      });
+    });
+    bindText("prop-title-h", function (value) {
+      var lines = parseInt(value, 10);
+      if (!isFinite(lines) || lines < 0) return;
+      nodes.forEach(function (node) {
+        node.titleHeight = Math.round(lines);
+        applyNodeBox(node, hostElement(node));
+      });
+    });
+    bindPicker("prop-picture", function (value) {
+      nodes.forEach(function (node) { node.picture = value; });
+    });
+    bindPicker("prop-back-color", function (value) {
+      nodes.forEach(function (node) { node.backColor = colorOrAuto(value); });
+    });
+    bindPicker("prop-text-color", function (value) {
+      nodes.forEach(function (node) { node.textColor = colorOrAuto(value); });
+    });
+    bindPicker("prop-border-color", function (value) {
+      nodes.forEach(function (node) { node.borderColor = colorOrAuto(value); });
+    });
+    bindPicker("prop-font-style", function (value) {
+      nodes.forEach(function (node) { node.fontStyle = fontOrStyle(value); });
+    });
+  }
+
+function setDefaultButton(node, on) {
+    node.defaultButton = !!on;
+    if (!on) return;
+    var frame = frameContaining(node.id);
+    if (!frame) return;
+    function walk(list) {
+      (list || []).forEach(function (item) {
+        if (item !== node && BUTTON_TYPES[item.type]) item.defaultButton = false;
+        if (item.children) walk(item.children);
+      });
+    }
+    walk(frame.children);
+  }
+
+export function bindCheck(id, apply) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", function () {
+      remember();
+      apply(el.checked);
+      render();
+    });
+  }
+
+export function bindPicker(id, apply) {
+    var input = document.getElementById(id);
+    var pick = document.getElementById(id + "-pick");
+    var menu = document.getElementById(id + "-menu");
+    if (!input || !menu) return;
+    function open() {
+      document.querySelectorAll(".prop-pick-menu").forEach(function (item) {
+        if (item !== menu) item.hidden = true;
+      });
+      menu.hidden = !menu.hidden;
+    }
+    function choose(value) {
+      remember();
+      apply(value);
+      render();
+    }
+    input.addEventListener("click", function (event) {
+      event.stopPropagation();
+      open();
+    });
+    if (pick) pick.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      open();
+    });
+    menu.addEventListener("click", function (event) {
+      event.stopPropagation();
+      var item = event.target.closest("[data-pick-value]");
+      if (!item) return;
+      choose(item.getAttribute("data-pick-value") || "");
+    });
+    var native = document.getElementById(id + "-native");
+    if (native) {
+      native.addEventListener("change", function () {
+        choose(native.value);
+      });
+      native.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+    }
+    if (!bindPicker.outsideBound) {
+      document.addEventListener("click", function (event) {
+        if (event.target.closest(".prop-picker")) return;
+        document.querySelectorAll(".prop-pick-menu").forEach(function (item) {
+          item.hidden = true;
+        });
+      });
+      bindPicker.outsideBound = true;
+    }
   }
 
 export function bindSelect(id, apply) {

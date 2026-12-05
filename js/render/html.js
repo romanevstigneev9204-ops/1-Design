@@ -1,5 +1,5 @@
 import { state } from "../state.js";
-import { childrenAlignClass, clientHides, escapeHtml, groupCollapsed, groupingOf, hugsContent, isFlowChild, isLocked, paintColor, shownTitle, titleGapOf, titlePositionOf, usesTitleControl } from "../util.js";
+import { childrenAlignClass, clientHides, colorOrAuto, escapeHtml, fontOrStyle, groupCollapsed, groupingOf, hugsContent, isButtonType, isFlowChild, isLocked, paintColor, shownTitle, titleGapOf, titleHeightOf, titlePositionOf, usesTitleControl } from "../util.js";
 import { resizeHandlesHtml } from "./canvas.js";
 import { renderControls } from "./controls.js";
 
@@ -62,6 +62,17 @@ export function shell(node, className, body) {
     if (node.font) style += (style ? ";" : "") + "font-family:" + escapeHtml(node.font);
     if (paintColor(node.color)) style += (style ? ";" : "") + "color:" + paintColor(node.color);
     if (usesTitleControl(node)) style += (style ? ";" : "") + "--title-gap:" + titleGapOf(node) + "px";
+    if (isButtonType(node)) {
+      var textColor = paintColor(colorOrAuto(node.textColor) === "auto" ? "" : node.textColor);
+      var backColor = paintColor(colorOrAuto(node.backColor) === "auto" ? "" : node.backColor);
+      var borderColor = paintColor(colorOrAuto(node.borderColor) === "auto" ? "" : node.borderColor);
+      var fontName = fontOrStyle(node.fontStyle);
+      if (textColor) style += (style ? ";" : "") + "color:" + textColor;
+      if (backColor) style += (style ? ";" : "") + "background:" + backColor;
+      if (borderColor) style += (style ? ";" : "") + "border-color:" + borderColor;
+      if (fontName !== "style") style += (style ? ";" : "") + "font-family:" + escapeHtml(fontName);
+      if (titleHeightOf(node) > 0) style += (style ? ";" : "") + "--title-height:" + titleHeightOf(node) + "em";
+    }
     if (style) style = ' style="' + style + '"';
     var handles = node.id === state.selectedId && state.selectedIds.length === 1 ? resizeHandlesHtml() : "";
     return (

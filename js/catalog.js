@@ -94,6 +94,20 @@ export var FLOW_TYPES = {
     table: true
   };
 
+export var BUTTON_TYPES = {
+    button: true,
+    commandButton: true,
+    hyperlink: true,
+    commandHyperlink: true
+  };
+
+export var BUTTON_KIND_PAIRS = [
+    ["button", "Обычная кнопка"],
+    ["commandButton", "Кнопка командной панели"],
+    ["hyperlink", "Гиперссылка"],
+    ["commandHyperlink", "Гиперссылка командной панели"]
+  ];
+
 CATALOG.forEach(function (item) {
     TYPES[item.id] = item;
   });

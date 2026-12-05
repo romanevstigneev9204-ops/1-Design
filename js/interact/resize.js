@@ -5,7 +5,8 @@ import { applyNodeBox, fitStage } from "../render/canvas.js";
 import { markSelection, syncDocName, updateFrameActions } from "../render/chrome.js";
 import { renderProperties, syncCoordFields } from "../render/properties.js";
 import { state } from "../state.js";
-import { CANVAS_MAX, CANVAS_MIN, CHAR_PX, canHugContent, hostElement, hugsContent, isFlowChild, isFlowParent, isLocked, minNodeSize, MULTI_MIN_H, nodeSize, setHugContent, usesCharWidth } from "../util.js";
+import { BUTTON_TYPES } from "../catalog.js";
+import { CANVAS_MAX, CANVAS_MIN, CHAR_PX, canHugContent, FORM_LINE_PX, hostElement, hugsContent, isFlowChild, isFlowParent, isLocked, minNodeSize, MULTI_MIN_H, nodeSize, setHugContent, usesCharWidth } from "../util.js";
 import { applyZoom } from "./camera.js";
 
 export function resizeToPointer(event) {
@@ -97,6 +98,10 @@ export function resizeToPointer(event) {
         if (node.height >= MULTI_MIN_H) node.multiline = true;
         else if (node.multiline && node.height <= 36) node.multiline = false;
       }
+    }
+    if (BUTTON_TYPES[node.type]) {
+      node.formWidth = Math.max(0, Math.round(node.width / CHAR_PX));
+      node.formHeight = Math.max(0, Math.round(node.height / FORM_LINE_PX));
     }
     applyNodeBox(node, state.resizeDrag.el);
     if (node.type === "frame") {

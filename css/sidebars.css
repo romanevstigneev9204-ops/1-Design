@@ -298,6 +298,139 @@ body.is-resizing-left {
   padding: 8px 10px 6px;
 }
 
+.prop-head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prop-version {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.prop-1c .property-row {
+  grid-template-columns: minmax(92px, 48%) minmax(0, 1fr);
+}
+
+.prop-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.prop-check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: 0 0 14px;
+  accent-color: var(--focus);
+  cursor: pointer;
+}
+
+.prop-picker {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.prop-picker .title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 4px;
+}
+
+.prop-ellipsis {
+  width: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background: var(--prop-cell);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.prop-picker:hover .title-input,
+.prop-picker:hover .prop-ellipsis {
+  border-color: var(--field-line);
+}
+
+.prop-picker:focus-within .title-input,
+.prop-picker:focus-within .prop-ellipsis {
+  border-color: var(--focus);
+}
+
+.prop-pick-menu {
+  position: absolute;
+  z-index: 12;
+  top: calc(100% + 2px);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.prop-pick-menu[hidden] {
+  display: none;
+}
+
+.prop-pick-item {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prop-pick-item:hover {
+  background: var(--hover);
+}
+
+.prop-pick-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prop-pick-color input[type="color"] {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .properties-kind {
   font-size: 12px;
   font-weight: 600;

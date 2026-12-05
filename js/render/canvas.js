@@ -95,8 +95,10 @@ export function applyNodeBox(node, el) {
       }
       if (hug || node.stretchH === "yes") el.style.width = "";
       else if (typeof node.width === "number") el.style.width = node.width + "px";
+      else el.style.width = "";
       if (hug || node.stretchV === "yes") el.style.height = "";
       else if (typeof node.height === "number") el.style.height = node.height + "px";
+      else el.style.height = "";
     }
   }
 

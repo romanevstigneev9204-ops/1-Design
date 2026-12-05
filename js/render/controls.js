@@ -88,9 +88,9 @@ export function renderControl(node) {
     if (kind === "stub") {
       return shell(node, "control-stub", titleHtml(node) + '<span class="stub-view">' + escapeHtml(node.view) + "</span>");
     }
-    if (kind === "button") return shell(node, "control-button", titleHtml(node));
-    if (kind === "commandButton") return shell(node, "control-command-button", titleHtml(node));
-    if (kind === "hyperlink" || kind === "commandHyperlink") return shell(node, "control-link", titleHtml(node));
+    if (kind === "button") return shell(node, "control-button" + buttonFlags(node), buttonFaceHtml(node));
+    if (kind === "commandButton") return shell(node, "control-command-button" + buttonFlags(node), buttonFaceHtml(node));
+    if (kind === "hyperlink" || kind === "commandHyperlink") return shell(node, "control-link" + buttonFlags(node), buttonFaceHtml(node));
     if (kind === "table") {
       var tableLabel = node.tableDisplay === "tree" ? "Дерево" : node.tableDisplay === "hierarchical" ? "Иерархический список" : "Список";
       var tableRows =
@@ -143,4 +143,31 @@ export function renderControl(node) {
 
 export function renderControls(nodes) {
     return nodes.map(renderControl).join("");
+  }
+
+function buttonFlags(node) {
+    var flags = "";
+    if (node.defaultButton) flags += " is-default";
+    if (node.marked) flags += " is-marked";
+    var mode = node.buttonDisplay || "text";
+    if (mode === "picture") flags += " is-picture-only";
+    return flags;
+  }
+
+function buttonFaceHtml(node) {
+    var mode = node.buttonDisplay || "text";
+    var picture = String(node.picture || "").trim();
+    var showPic = mode === "picture" || mode === "pictureAndText" || (mode === "auto" && picture);
+    var showText = mode !== "picture";
+    var html = "";
+    if (showPic) {
+      html +=
+        '<svg class="button-picture" viewBox="0 0 16 16" aria-hidden="true">' +
+        '<rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect>' +
+        '<circle cx="5.4" cy="6.15" r="1.05" fill="currentColor"></circle>' +
+        '<path d="M2.4 11.6 5.9 8.5l2.15 1.7 1.9-1.45 3.55 2.85" fill="none" stroke="currentColor" stroke-width="1.2"></path>' +
+        "</svg>";
+    }
+    if (showText) html += titleHtml(node);
+    return html || titleHtml(node);
   }

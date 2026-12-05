@@ -1,10 +1,11 @@
-import { FLOW_TYPES, TYPES } from "./catalog.js";
+import { BUTTON_TYPES, FLOW_TYPES, TYPES } from "./catalog.js";
 import { dom } from "./dom.js";
 import { frameContaining, pageOfFrame, parentOfNode } from "./model/tree.js";
 import { titleHtml } from "./render/html.js";
 import { state } from "./state.js";
 
 export var CHAR_PX = 8;
+export var FORM_LINE_PX = 16;
 export var NUDGE_LARGE = 10;
 export var CANVAS_MIN = -5000;
 export var CANVAS_MAX = 5000;
@@ -156,6 +157,64 @@ export function applyCharWidth(node, chars) {
     var value = Math.max(1, Math.round(chars));
     node.widthChars = value;
     node.width = value * CHAR_PX;
+  }
+
+export function isButtonType(node) {
+    return !!(node && BUTTON_TYPES[node.type]);
+  }
+
+export function formWidthOf(node) {
+    if (typeof node.formWidth === "number") return Math.max(0, Math.round(node.formWidth));
+    if (typeof node.width === "number") return Math.max(0, Math.round(node.width / CHAR_PX));
+    return 16;
+  }
+
+export function formHeightOf(node) {
+    if (typeof node.formHeight === "number") return Math.max(0, Math.round(node.formHeight));
+    return 0;
+  }
+
+export function titleHeightOf(node) {
+    if (typeof node.titleHeight === "number") return Math.max(0, Math.round(node.titleHeight));
+    return 0;
+  }
+
+export function applyFormWidth(node, chars) {
+    var value = Math.max(0, Math.round(Number(chars) || 0));
+    node.formWidth = value;
+    if (value > 0) node.width = value * CHAR_PX;
+    else delete node.width;
+  }
+
+export function applyFormHeight(node, lines) {
+    var value = Math.max(0, Math.round(Number(lines) || 0));
+    node.formHeight = value;
+    if (value > 0) node.height = value * FORM_LINE_PX;
+    else delete node.height;
+  }
+
+export function colorOrAuto(value) {
+    var raw = String(value == null ? "auto" : value).trim();
+    if (!raw || raw.toLowerCase() === "auto" || raw === "Авто") return "auto";
+    return raw;
+  }
+
+export function colorLabel(value) {
+    return colorOrAuto(value) === "auto" ? "Авто" : String(value);
+  }
+
+export function fontOrStyle(value) {
+    var raw = String(value == null ? "style" : value).trim();
+    if (!raw || raw === "style" || raw === "Из стиля") return "style";
+    return raw;
+  }
+
+export function fontLabel(value) {
+    return fontOrStyle(value) === "style" ? "Из стиля" : String(value);
+  }
+
+export function pictureLabel(value) {
+    return String(value || "").trim() ? String(value).trim() : "Не задана";
   }
 
 export function hostElement(node) {

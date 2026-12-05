@@ -1,8 +1,8 @@
-import { CONTAINERS, FLOW_TYPES, TYPES } from "../catalog.js";
+import { BUTTON_TYPES, CONTAINERS, FLOW_TYPES, TYPES } from "../catalog.js";
 import { dom } from "../dom.js";
 import { render } from "../render/chrome.js";
 import { state } from "../state.js";
-import { CANVAS_CAPTION, CHAR_PX, defaultGrouping, formInnerWidth, identValid, MULTI_MIN_H } from "../util.js";
+import { CANVAS_CAPTION, CHAR_PX, defaultGrouping, FORM_LINE_PX, formInnerWidth, identValid, MULTI_MIN_H } from "../util.js";
 import { remember } from "./history.js";
 import { adoptReason } from "./parent.js";
 import { defaultGridOverlays } from "./persist.js";
@@ -200,6 +200,41 @@ export function addElement(type, parent, x, y, width, height, index) {
     if (type === "input") element.multiline = false;
     if (type === "table") element.tableDisplay = "list";
     if (type === "pages") element.pagesDisplay = "top";
+    if (BUTTON_TYPES[type]) {
+      element.buttonDisplay = "text";
+      element.picture = "";
+      element.tooltipDisplay = "auto";
+      element.defaultButton = true;
+      element.marked = false;
+      element.backColor = "auto";
+      element.textColor = "auto";
+      element.borderColor = "auto";
+      element.fontStyle = "style";
+      element.titleHeight = 0;
+      if (typeof width === "number") {
+        element.formWidth = Math.max(0, Math.round(width / CHAR_PX));
+      } else {
+        element.formWidth = 16;
+        element.width = 16 * CHAR_PX;
+      }
+      if (typeof height === "number") {
+        element.formHeight = Math.max(0, Math.round(height / FORM_LINE_PX));
+        if (element.formHeight === 0) delete element.height;
+      } else {
+        element.formHeight = 0;
+        delete element.height;
+      }
+      var host = parent.type === "frame" ? parent : frameContaining(parent.id);
+      if (host) {
+        function clearDefault(list) {
+          (list || []).forEach(function (item) {
+            if (BUTTON_TYPES[item.type]) item.defaultButton = false;
+            if (item.children) clearDefault(item.children);
+          });
+        }
+        clearDefault(host.children);
+      }
+    }
     state.nextSerial += 1;
     if (!parent.children) parent.children = [];
     if (typeof index === "number" && index >= 0 && index <= parent.children.length) parent.children.splice(index, 0, element);
