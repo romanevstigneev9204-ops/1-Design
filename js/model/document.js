@@ -252,6 +252,7 @@ export function addElement(type, parent, x, y, width, height, index) {
       }
     }
     if (BUTTON_TYPES[type]) {
+      if (type === "button") element.title = number === 1 ? "Записать" : "Записать " + number;
       element.buttonDisplay = "text";
       element.picture = "";
       element.tooltipDisplay = "auto";

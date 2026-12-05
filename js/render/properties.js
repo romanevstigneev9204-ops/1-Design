@@ -119,8 +119,6 @@ export function renderProperties() {
     if (buttons) {
       dom.propertiesMount.innerHTML =
         oneCHead("Кнопка 1С", "Управляемая форма") +
-        propSection("Положение", positionFields(nodes)) +
-        propSection("Макет", layoutFields(nodes)) +
         buttonOneCSections(nodes) +
         laterPropertyExtra(nodes);
     } else if (inspectorKind) {
