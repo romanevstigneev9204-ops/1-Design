@@ -9,7 +9,7 @@ import { remember } from "../model/history.js";
 import { currentPage, selectionList } from "../model/tree.js";
 import { hideDockTip, watchDockTips } from "./palette.js";
 import { state } from "../state.js";
-import { applyCharWidth, canHugContent, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, hugsContent, identValid, isFlowChild, MULTI_MIN_H, nodeSize, setHugContent, usesCharWidth } from "../util.js";
+import { applyCharWidth, canHugContent, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, hugsContent, identValid, isFlowChild, MULTI_MIN_H, nodeSize, setHugContent, titleControlVisible, titleGapOf, usesCharWidth } from "../util.js";
 import { applyFrameBox, applyNodeBox, fitStage } from "./canvas.js";
 import { markSelection, render, renderStatus, showRefuse, syncDocName } from "./chrome.js";
 import { paintTitles } from "./html.js";
@@ -39,8 +39,21 @@ export var ICON = {
   alignB: glyph('<path d="M2.2 13.5h11.6M4.2 2.5v8M7.5 5v6.5M10.8 2.5v8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
   titleLeft: glyph('<rect x="1.8" y="4.2" width="4.2" height="7.6" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><rect x="7.2" y="5.4" width="7" height="5.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect>'),
   titleTop: glyph('<rect x="3" y="2" width="10" height="3.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><rect x="3" y="6.6" width="10" height="7.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect>'),
-  titleNone: glyph('<rect x="3" y="4.4" width="10" height="7.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><path d="M3.4 12.8 12.6 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>')
+  titleNone: glyph('<rect x="3" y="4.4" width="10" height="7.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><path d="M3.4 12.8 12.6 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>'),
+  gap: glyph('<path d="M3 3.2v9.6M13 3.2v9.6M6.2 8h3.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>')
 };
+
+export function propSection(title, inner) {
+    if (!inner) return "";
+    return (
+      '<section class="prop-section">' +
+      '<h4 class="prop-section-title">' +
+      title +
+      "</h4>" +
+      inner +
+      "</section>"
+    );
+  }
 
 export function sameField(nodes, read) {
     if (!nodes.length) return { mixed: true, value: "" };
@@ -57,11 +70,13 @@ export function renderProperties() {
     var node = nodes.length ? nodes[nodes.length - 1] : null;
     if (!node || !node.type) {
       dom.propertiesMount.innerHTML =
+        '<div class="prop-head">' +
         '<h3 class="properties-kind">Страница</h3>' +
         '<p class="properties-note">' +
         escapeHtml(currentPage().title) +
         "</p>" +
-        '<p class="properties-note">На странице нет формы. Кнопка «Новая форма» добавляет экран формы.</p>';
+        '<p class="properties-note">На странице нет формы. Кнопка «Новая форма» добавляет экран формы.</p>' +
+        "</div>";
       return;
     }
     var many = nodes.length > 1;
@@ -88,14 +103,7 @@ export function renderProperties() {
         (titleField.mixed ? "Смешано" : "") +
         '">' +
         "</dd></div>";
-    dom.propertiesMount.innerHTML =
-      '<h3 class="properties-kind">' +
-      escapeHtml(kind) +
-      "</h3>" +
-      '<p class="properties-note">' +
-      escapeHtml(view) +
-      "</p>" +
-      '<dl class="property-list">' +
+    var nameRow =
       '<div class="property-row"><dt><label for="prop-name">Имя</label></dt><dd>' +
       '<input id="prop-name" class="title-input" type="text" autocomplete="off" spellcheck="false" value="' +
         escapeHtml(nameField.mixed ? "" : nameField.value || "") +
@@ -103,15 +111,30 @@ export function renderProperties() {
         (nameField.mixed ? "Смешано" : "") +
         '">' +
         '<p id="prop-name-hint" class="prop-error" hidden>буква или «_», далее буквы, цифры и «_»</p>' +
-        "</dd></div>" +
-      titleRow +
-      coordFields(nodes) +
-      '<div class="property-row"><dt>Вид</dt><dd>' +
+        "</dd></div>";
+    var viewRow = '<div class="property-row"><dt>Вид</dt><dd>' + escapeHtml(view) + "</dd></div>";
+    dom.propertiesMount.innerHTML =
+      '<div class="prop-head">' +
+      '<h3 class="properties-kind">' +
+      escapeHtml(kind) +
+      "</h3>" +
+      '<p class="properties-note">' +
       escapeHtml(view) +
-      "</dd></div>" +
-      platformPropertyRows(nodes) +
-      laterPropertyRows(nodes) +
-      "</dl>" +
+      "</p>" +
+      "</div>" +
+      propSection("Положение", positionFields(nodes)) +
+      propSection("Макет", layoutFields(nodes)) +
+      propSection("Оформление", appearanceFields(nodes)) +
+      propSection(
+        "Платформа",
+        '<dl class="property-list">' +
+          nameRow +
+          titleRow +
+          viewRow +
+          platformKindRows(nodes) +
+          laterPropertyRows(nodes) +
+          "</dl>"
+      ) +
       laterPropertyExtra(nodes);
 
     var titleInput = document.getElementById("prop-title");
@@ -210,7 +233,7 @@ export function metricInput(id, label, field) {
     );
   }
 
-export function coordFields(nodes) {
+export function positionFields(nodes) {
     var charMode = nodes.length && nodes.every(usesCharWidth);
     var flow = nodes.length && nodes.every(isFlowChild);
     var xField = sameField(nodes, function (item) {
@@ -225,26 +248,147 @@ export function coordFields(nodes) {
     var hField = sameField(nodes, function (item) {
       return nodeSize(item).h;
     });
-    var coords = flow
-      ? ""
-      : '<div class="metric-block"><p class="coord-caption">Координаты</p><div class="metric-line">' +
-        metricInput("prop-x", "X", xField) +
-        metricInput("prop-y", "Y", yField) +
-        "</div></div>";
-    var hugHosts = nodes.filter(canHugContent);
-    var hugButton = "";
-    if (hugHosts.length && hugHosts.length === nodes.length) {
-      var hug = sameField(nodes, function (item) { return hugsContent(item) ? "yes" : "no"; });
-      hugButton = iconToggle("prop-hug", hug.value === "yes", "Обнять контент", ICON.hug, hug.mixed);
+    var html = '<div class="prop-metrics">';
+    if (!flow) {
+      html += metricInput("prop-x", "X", xField) + metricInput("prop-y", "Y", yField);
     }
-    return (
-      coords +
-      '<div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
+    html +=
       metricInput("prop-w", charMode ? "Символы" : "W", wField) +
       metricInput("prop-h", "H", hField) +
-      hugButton +
-      "</div></div>"
+      "</div>";
+    return html;
+  }
+
+export function appearanceFields(nodes) {
+    var visible = sameField(nodes, function (item) { return item.visible === false ? "no" : "yes"; });
+    return (
+      '<div class="prop-toolbar">' +
+      iconToggle(
+        "prop-visible",
+        visible.value !== "no",
+        visible.mixed ? "Видимость" : visible.value === "no" ? "Показать" : "Скрыть",
+        visible.value === "no" ? ICON.eyeOff : ICON.eye,
+        visible.mixed
+      ) +
+      '<span class="prop-inline-label">Видимость</span>' +
+      "</div>"
     );
+  }
+
+export function layoutFields(nodes) {
+    var html = "";
+    var tools = "";
+    var groups = nodes.filter(function (item) {
+      return item.type === "group" || item.type === "page" || item.type === "columnGroup";
+    });
+    if (groups.length && groups.length === nodes.length) {
+      var grouping = sameField(nodes, function (item) { return groupingOf(item); });
+      tools += iconSet(
+        "prop-grouping",
+        grouping.value || "vertical",
+        [
+          { value: "vertical", tip: "Вертикальная", svg: ICON.groupV },
+          { value: "horizontal", tip: "Горизонтальная", svg: ICON.groupH },
+          { value: "cell", tip: "В ячейке", svg: ICON.groupCell }
+        ],
+        grouping.mixed
+      );
+    }
+    var hugHosts = nodes.filter(canHugContent);
+    if (hugHosts.length && hugHosts.length === nodes.length) {
+      var hug = sameField(nodes, function (item) { return hugsContent(item) ? "yes" : "no"; });
+      tools += iconToggle("prop-hug", hug.value === "yes", "Обнять контент", ICON.hug, hug.mixed);
+    }
+    if (nodes.every(function (item) { return item.type === "frame"; })) {
+      var clip = sameField(nodes, function (item) { return item.clip ? "yes" : "no"; });
+      tools += iconToggle("prop-clip", clip.value === "yes", "Обрезка", ICON.clip, clip.mixed);
+    }
+    if (tools) html += '<div class="prop-toolbar">' + tools + "</div>";
+
+    var stretchable = nodes.filter(function (item) { return item.type !== "frame"; });
+    if (stretchable.length && stretchable.length === nodes.length) {
+      var stretchH = sameField(nodes, function (item) { return item.stretchH || "auto"; });
+      var stretchV = sameField(nodes, function (item) { return item.stretchV || "auto"; });
+      html +=
+        '<div class="prop-stretch">' +
+        '<div class="prop-icon-line"><span class="prop-icon-axis" aria-hidden="true">W</span>' +
+        iconSet(
+          "prop-stretch-h",
+          stretchH.value || "auto",
+          [
+            { value: "auto", tip: "Растягивать по горизонтали: Авто", svg: ICON.auto },
+            { value: "yes", tip: "Растягивать по горизонтали: Да", svg: ICON.fillH },
+            { value: "no", tip: "Растягивать по горизонтали: Нет", svg: ICON.fixed }
+          ],
+          stretchH.mixed
+        ) +
+        "</div>" +
+        '<div class="prop-icon-line"><span class="prop-icon-axis" aria-hidden="true">H</span>' +
+        iconSet(
+          "prop-stretch-v",
+          stretchV.value || "auto",
+          [
+            { value: "auto", tip: "Растягивать по вертикали: Авто", svg: ICON.auto },
+            { value: "yes", tip: "Растягивать по вертикали: Да", svg: ICON.fillV },
+            { value: "no", tip: "Растягивать по вертикали: Нет", svg: ICON.fixed }
+          ],
+          stretchV.mixed
+        ) +
+        "</div></div>";
+    }
+
+    var flowHosts = nodes.filter(function (item) {
+      return FLOW_TYPES[item.type];
+    });
+    if (flowHosts.length && flowHosts.length === nodes.length) {
+      var gap = sameField(nodes, function (item) { return typeof item.childGap === "number" ? item.childGap : 8; });
+      var hAlign = sameField(nodes, function (item) { return item.hAlign || "left"; });
+      var vAlign = sameField(nodes, function (item) { return item.vAlign || "top"; });
+      html +=
+        '<div class="prop-layout-split">' +
+        '<div class="prop-align">' +
+        iconSet(
+          "prop-halign",
+          hAlign.value || "left",
+          [
+            { value: "left", tip: "Горизонтально: лево", svg: ICON.alignL },
+            { value: "center", tip: "Горизонтально: центр", svg: ICON.alignCX },
+            { value: "right", tip: "Горизонтально: право", svg: ICON.alignR }
+          ],
+          hAlign.mixed
+        ) +
+        iconSet(
+          "prop-valign",
+          vAlign.value || "top",
+          [
+            { value: "top", tip: "Вертикально: верх", svg: ICON.alignT },
+            { value: "center", tip: "Вертикально: центр", svg: ICON.alignCY },
+            { value: "bottom", tip: "Вертикально: низ", svg: ICON.alignB }
+          ],
+          vAlign.mixed
+        ) +
+        "</div>" +
+        '<div class="prop-metrics prop-metrics-stack">' +
+        '<label class="metric-field" data-tip="Интервал"><span aria-hidden="true">' +
+        ICON.gap +
+        '</span><input id="prop-gap" class="title-input coord-input" type="number" min="0" max="64" step="1" value="' +
+        (gap.mixed ? "" : gap.value) +
+        '" placeholder="' +
+        (gap.mixed ? "Смешано" : "") +
+        '" aria-label="Интервал"></label>' +
+        "</div></div>";
+    }
+    if (nodes.every(titleControlVisible)) {
+      var titleGap = sameField(nodes, function (item) { return titleGapOf(item); });
+      html +=
+        '<div class="prop-metrics prop-metrics-stack">' +
+        '<label class="metric-field is-wide" data-tip="Расстояние до поля"><span>До поля</span><input id="prop-title-gap" class="title-input coord-input" type="number" min="0" max="200" step="1" value="' +
+        (titleGap.mixed ? "" : titleGap.value) +
+        '" placeholder="' +
+        (titleGap.mixed ? "Смешано" : "") +
+        '"></label></div>';
+    }
+    return html;
   }
 
 export function readCoord(input) {
@@ -400,6 +544,11 @@ export function bindMetricScrub(nodes) {
       });
       syncHugSelect(nodes);
     });
+    scrub("prop-gap", function (value) {
+      if (value < 0) value = 0;
+      if (value > 64) value = 64;
+      nodes.forEach(function (node) { node.childGap = value; });
+    });
   }
 
 export function syncHugSelect(nodes) {
@@ -511,27 +660,8 @@ export function syncIconToggle(button, isOn) {
     button.setAttribute("aria-pressed", isOn ? "true" : "false");
   }
 
-export function platformPropertyRows(nodes) {
+export function platformKindRows(nodes) {
     var html = "";
-    var groups = nodes.filter(function (item) {
-      return item.type === "group" || item.type === "page" || item.type === "columnGroup";
-    });
-    if (groups.length && groups.length === nodes.length) {
-      var grouping = sameField(nodes, function (item) { return groupingOf(item); });
-      html += fieldRow(
-        "Группировка",
-        iconSet(
-          "prop-grouping",
-          grouping.value || "vertical",
-          [
-            { value: "vertical", tip: "Вертикальная", svg: ICON.groupV },
-            { value: "horizontal", tip: "Горизонтальная", svg: ICON.groupH },
-            { value: "cell", tip: "В ячейке", svg: ICON.groupCell }
-          ],
-          grouping.mixed
-        )
-      );
-    }
     if (nodes.every(function (item) { return item.type === "group"; })) {
       var display = sameField(nodes, function (item) { return item.display || "normal"; });
       var behavior = sameField(nodes, function (item) { return item.behavior || "usual"; });
@@ -559,80 +689,6 @@ export function platformPropertyRows(nodes) {
       html += fieldRow(
         "Сквозное выравнивание",
         selectBox("prop-through", through.value || "auto", [["auto", "Авто"], ["use", "Использовать"], ["dont", "Не использовать"]], through.mixed)
-      );
-    }
-    var flowHosts = nodes.filter(function (item) {
-      return FLOW_TYPES[item.type];
-    });
-    if (flowHosts.length && flowHosts.length === nodes.length) {
-      var gap = sameField(nodes, function (item) { return typeof item.childGap === "number" ? item.childGap : 8; });
-      var hAlign = sameField(nodes, function (item) { return item.hAlign || "left"; });
-      var vAlign = sameField(nodes, function (item) { return item.vAlign || "top"; });
-      html += fieldRow(
-        '<label for="prop-gap">Интервал</label>',
-        '<input id="prop-gap" class="title-input" type="number" min="0" max="64" step="1" value="' +
-          (gap.mixed ? "" : gap.value) +
-          '" placeholder="' +
-          (gap.mixed ? "Смешано" : "") +
-          '">'
-      );
-      html += fieldRow(
-        "Положение",
-        '<div class="prop-stretch">' +
-          iconSet(
-            "prop-halign",
-            hAlign.value || "left",
-            [
-              { value: "left", tip: "Горизонтально: лево", svg: ICON.alignL },
-              { value: "center", tip: "Горизонтально: центр", svg: ICON.alignCX },
-              { value: "right", tip: "Горизонтально: право", svg: ICON.alignR }
-            ],
-            hAlign.mixed
-          ) +
-          iconSet(
-            "prop-valign",
-            vAlign.value || "top",
-            [
-              { value: "top", tip: "Вертикально: верх", svg: ICON.alignT },
-              { value: "center", tip: "Вертикально: центр", svg: ICON.alignCY },
-              { value: "bottom", tip: "Вертикально: низ", svg: ICON.alignB }
-            ],
-            vAlign.mixed
-          ) +
-          "</div>"
-      );
-    }
-    var stretchable = nodes.filter(function (item) { return item.type !== "frame"; });
-    if (stretchable.length && stretchable.length === nodes.length) {
-      var stretchH = sameField(nodes, function (item) { return item.stretchH || "auto"; });
-      var stretchV = sameField(nodes, function (item) { return item.stretchV || "auto"; });
-      html += fieldRow(
-        "Растягивание",
-        '<div class="prop-stretch">' +
-          '<div class="prop-icon-line"><span class="prop-icon-axis" aria-hidden="true">↔</span>' +
-          iconSet(
-            "prop-stretch-h",
-            stretchH.value || "auto",
-            [
-              { value: "auto", tip: "Растягивать по горизонтали: Авто", svg: ICON.auto },
-              { value: "yes", tip: "Растягивать по горизонтали: Да", svg: ICON.fillH },
-              { value: "no", tip: "Растягивать по горизонтали: Нет", svg: ICON.fixed }
-            ],
-            stretchH.mixed
-          ) +
-          "</div>" +
-          '<div class="prop-icon-line"><span class="prop-icon-axis" aria-hidden="true">↕</span>' +
-          iconSet(
-            "prop-stretch-v",
-            stretchV.value || "auto",
-            [
-              { value: "auto", tip: "Растягивать по вертикали: Авто", svg: ICON.auto },
-              { value: "yes", tip: "Растягивать по вертикали: Да", svg: ICON.fillV },
-              { value: "no", tip: "Растягивать по вертикали: Нет", svg: ICON.fixed }
-            ],
-            stretchV.mixed
-          ) +
-          "</div></div>"
       );
     }
     if (nodes.every(function (item) { return item.type === "checkbox"; })) {
@@ -670,13 +726,6 @@ export function platformPropertyRows(nodes) {
           [["top", "Закладки сверху"], ["bottom", "Закладки снизу"], ["left", "Закладки слева"], ["right", "Закладки справа"], ["none", "Нет"]],
           pagesSide.mixed
         )
-      );
-    }
-    if (nodes.every(function (item) { return item.type === "frame"; })) {
-      var clip = sameField(nodes, function (item) { return item.clip ? "yes" : "no"; });
-      html += fieldRow(
-        "Обрезка",
-        iconToggle("prop-clip", clip.value === "yes", "Обрезка", ICON.clip, clip.mixed)
       );
     }
     return html;

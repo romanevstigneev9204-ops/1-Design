@@ -25,6 +25,9 @@
   --ruler-tick: #c5cad3;
   --sep: #98a2b3;
   --section-bg: #f3f6fb;
+  --prop-well: #eceff3;
+  --prop-cell: #f3f4f7;
+  --prop-chip: #ffffff;
   --left: 240px;
   --right: 236px;
   --header: 48px;
@@ -60,6 +63,9 @@ html[data-theme="dark"] {
   --ruler-tick: #5a6474;
   --sep: #8b95a6;
   --section-bg: #263044;
+  --prop-well: #2a3140;
+  --prop-cell: #232833;
+  --prop-chip: #3a4250;
 }
 
 html[data-theme="dark"] .dock-bar,
