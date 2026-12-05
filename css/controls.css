@@ -56,6 +56,16 @@
   align-items: flex-start;
 }
 
+.control-check.is-title-left {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.control-check.is-title-bottom {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .check-box {
   width: 14px;
   height: 14px;
@@ -89,6 +99,15 @@
 .control-radio:not(.is-title-top):not(.is-title-none) {
   flex-direction: row;
   align-items: flex-start;
+}
+
+.control-radio.is-title-left {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.control-radio.is-title-bottom {
+  flex-direction: column-reverse;
 }
 
 .radio-list {
@@ -793,6 +812,51 @@
 
 .control.is-title-none .js-title {
   display: none;
+}
+
+.control.is-readonly {
+  opacity: 0.72;
+}
+
+.control.is-items-equal > .control-children > .control {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.fake-table:not(.is-grid-h) > div {
+  border-top-color: transparent;
+}
+
+.fake-table:not(.is-grid-v) {
+  border-left: 0;
+  border-right: 0;
+}
+
+.table-foot {
+  padding: 4px 8px;
+  background: #f7f8fa;
+  color: var(--muted);
+}
+
+.control-page .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--title-color, inherit);
+}
+
+html[data-theme="dark"] .table-foot,
+html[data-theme="dark"] .table-head {
+  background: #2a3140;
+}
+
+html[data-theme="dark"] .fake-table {
+  background: #1e2430;
+  border-color: #5a6474;
+}
+
+html[data-theme="dark"] .fake-table > div {
+  border-top-color: #3a4250;
 }
 
 html[data-theme="dark"] .control-button {

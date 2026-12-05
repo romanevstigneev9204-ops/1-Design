@@ -108,6 +108,15 @@ export var BUTTON_KIND_PAIRS = [
     ["commandHyperlink", "Гиперссылка командной панели"]
   ];
 
+export var ONE_C_INSPECTOR = {
+    checkbox: { title: "Флажок 1С", note: "Поле формы · Флажок" },
+    radio: { title: "Переключатель 1С", note: "Поле формы · Переключатель" },
+    table: { title: "Таблица 1С", note: "Таблица формы" },
+    calendar: { title: "Календарь 1С", note: "Поле формы · Календарь" },
+    group: { title: "Группа 1С", note: "Обычная группа формы" },
+    page: { title: "Вкладка 1С", note: "Страница группы страниц" }
+  };
+
 CATALOG.forEach(function (item) {
     TYPES[item.id] = item;
   });

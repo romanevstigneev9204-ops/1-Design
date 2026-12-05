@@ -1,5 +1,5 @@
 import { state } from "../state.js";
-import { childrenAlignClass, clientHides, colorOrAuto, escapeHtml, fontOrStyle, groupCollapsed, groupingOf, hugsContent, isButtonType, isFlowChild, isLocked, paintColor, shownTitle, titleGapOf, titleHeightOf, titlePositionOf, usesTitleControl } from "../util.js";
+import { childrenAlignClass, clientHides, colorOrAuto, escapeHtml, fontOrStyle, groupCollapsed, groupingOf, hugsContent, isFlowChild, isLocked, paintColor, shownTitle, titleGapOf, titleHeightOf, titlePositionOf, usesOneCPaint, usesTitleControl } from "../util.js";
 import { resizeHandlesHtml } from "./canvas.js";
 import { renderControls } from "./controls.js";
 
@@ -40,6 +40,11 @@ export function shell(node, className, body) {
     var titlePos = titlePositionOf(node);
     if (titlePos === "top") flags += " is-title-top";
     if (titlePos === "none") flags += " is-title-none";
+    if (titlePos === "right") flags += " is-title-right";
+    if (titlePos === "left") flags += " is-title-left";
+    if (titlePos === "bottom") flags += " is-title-bottom";
+    if (node.readOnly) flags += " is-readonly";
+    if (node.itemsWidth === "equal") flags += " is-items-equal";
     if (node.fragmentRole) flags += " is-fragment-" + node.fragmentRole;
     if (node.link) flags += " has-link";
     if (clientHides(node)) flags += " is-client-off";
@@ -62,14 +67,16 @@ export function shell(node, className, body) {
     if (node.font) style += (style ? ";" : "") + "font-family:" + escapeHtml(node.font);
     if (paintColor(node.color)) style += (style ? ";" : "") + "color:" + paintColor(node.color);
     if (usesTitleControl(node)) style += (style ? ";" : "") + "--title-gap:" + titleGapOf(node) + "px";
-    if (isButtonType(node)) {
+    if (usesOneCPaint(node)) {
       var textColor = paintColor(colorOrAuto(node.textColor) === "auto" ? "" : node.textColor);
       var backColor = paintColor(colorOrAuto(node.backColor) === "auto" ? "" : node.backColor);
       var borderColor = paintColor(colorOrAuto(node.borderColor) === "auto" ? "" : node.borderColor);
+      var titleColor = paintColor(colorOrAuto(node.titleColor) === "auto" ? "" : node.titleColor);
       var fontName = fontOrStyle(node.fontStyle);
       if (textColor) style += (style ? ";" : "") + "color:" + textColor;
       if (backColor) style += (style ? ";" : "") + "background:" + backColor;
       if (borderColor) style += (style ? ";" : "") + "border-color:" + borderColor;
+      if (titleColor) style += (style ? ";" : "") + "--title-color:" + titleColor;
       if (fontName !== "style") style += (style ? ";" : "") + "font-family:" + escapeHtml(fontName);
       if (titleHeightOf(node) > 0) style += (style ? ";" : "") + "--title-height:" + titleHeightOf(node) + "em";
     }

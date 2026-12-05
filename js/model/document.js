@@ -1,4 +1,4 @@
-import { BUTTON_TYPES, CONTAINERS, FLOW_TYPES, TYPES } from "../catalog.js";
+import { BUTTON_TYPES, CONTAINERS, FLOW_TYPES, ONE_C_INSPECTOR, TYPES } from "../catalog.js";
 import { dom } from "../dom.js";
 import { render } from "../render/chrome.js";
 import { state } from "../state.js";
@@ -191,15 +191,66 @@ export function addElement(type, parent, x, y, width, height, index) {
       element.hugContent = typeof width !== "number" && typeof height !== "number";
     }
     if (type === "group") {
-      element.display = "normal";
-      element.behavior = "usual";
+      element.display = "weak";
+      element.behavior = "collapsible";
       element.showTitle = true;
+      element.collapsedTitle = "show";
+      element.itemsWidth = "auto";
     }
-    if (type === "checkbox") element.checkKind = "auto";
-    if (type === "radio") element.radioKind = "auto";
+    if (type === "checkbox") {
+      element.checkKind = "auto";
+      element.titlePosition = "right";
+      element.tooltipDisplay = "auto";
+      element.stretchH = "auto";
+    }
+    if (type === "radio") {
+      element.radioKind = "tumbler";
+      element.titlePosition = "top";
+      element.choiceList = "";
+      element.tooltipDisplay = "auto";
+    }
     if (type === "input") element.multiline = false;
-    if (type === "table") element.tableDisplay = "list";
+    if (type === "table") {
+      element.tableDisplay = "list";
+      element.showHeader = true;
+      element.showFooter = false;
+      element.gridH = true;
+      element.gridV = true;
+      element.titlePosition = "top";
+      element.stretchH = "auto";
+      element.hugContent = false;
+    }
     if (type === "pages") element.pagesDisplay = "top";
+    if (type === "calendar") {
+      element.calendarDisplay = "auto";
+      element.stretchH = "auto";
+      element.stretchV = "auto";
+    }
+    if (type === "page") {
+      element.picture = "";
+      element.itemsWidth = "auto";
+    }
+    if (ONE_C_INSPECTOR[type]) {
+      element.backColor = "auto";
+      element.textColor = "auto";
+      element.titleColor = "auto";
+      element.fontStyle = "style";
+      var defaultH = type === "table" ? 5 : 0;
+      if (typeof width === "number") {
+        element.formWidth = Math.max(0, Math.round(width / CHAR_PX));
+      } else {
+        element.formWidth = 0;
+        delete element.width;
+      }
+      if (typeof height === "number") {
+        element.formHeight = Math.max(0, Math.round(height / FORM_LINE_PX));
+        if (element.formHeight === 0) delete element.height;
+      } else {
+        element.formHeight = defaultH;
+        if (defaultH > 0) element.height = defaultH * FORM_LINE_PX;
+        else delete element.height;
+      }
+    }
     if (BUTTON_TYPES[type]) {
       element.buttonDisplay = "text";
       element.picture = "";

@@ -1,4 +1,4 @@
-import { BUTTON_TYPES } from "../catalog.js";
+import { BUTTON_TYPES, ONE_C_INSPECTOR } from "../catalog.js";
 import { frameUnderWorld, renderGuidePanel } from "../chrome/rulers-guides.js";
 import { dom } from "../dom.js";
 import { suggestGroups } from "../interact/group-align.js";
@@ -380,7 +380,7 @@ export function pasteProperties() {
   }
 
 export function laterPropertyRows(nodes) {
-    if (nodes.length && nodes.every(function (item) { return BUTTON_TYPES[item.type]; })) return "";
+    if (nodes.length && nodes.every(function (item) { return BUTTON_TYPES[item.type] || ONE_C_INSPECTOR[item.type]; })) return "";
     var node = nodes[nodes.length - 1];
     var html = "";
     var enabled = sameField(nodes, function (item) { return item.enabled === false ? "no" : "yes"; });

@@ -1,4 +1,5 @@
-import { BUTTON_KIND_PAIRS, BUTTON_TYPES, FLOW_TYPES, TYPES } from "../catalog.js";
+import { BUTTON_KIND_PAIRS, BUTTON_TYPES, FLOW_TYPES, ONE_C_INSPECTOR, TYPES } from "../catalog.js";
+import { bindOneCProperties, oneCHead, oneCKind, renderOneCSections } from "./inspector-1c.js";
 import { renderMeasures } from "../chrome/rulers-guides.js";
 import { dom } from "../dom.js";
 import { applyZoom } from "../interact/camera.js";
@@ -83,6 +84,7 @@ export function renderProperties() {
     var isFrame = node.type === "frame";
     var spec = isFrame ? null : TYPES[node.type];
     var buttons = nodes.every(isButtonType);
+    var inspectorKind = oneCKind(nodes);
     var kind = many ? "Выбрано: " + nodes.length : spec ? spec.label : "Форма";
     var viewField = sameField(nodes, function (item) {
       return item.type === "frame" ? "Управляемая форма" : item.view;
@@ -116,16 +118,17 @@ export function renderProperties() {
     var viewRow = '<div class="property-row"><dt>Вид</dt><dd>' + escapeHtml(view) + "</dd></div>";
     if (buttons) {
       dom.propertiesMount.innerHTML =
-        '<div class="prop-head prop-head-1c">' +
-        '<div class="prop-head-row">' +
-        '<h3 class="properties-kind">Кнопка 1С</h3>' +
-        '<span class="prop-version">8.3</span>' +
-        "</div>" +
-        '<p class="properties-note">Управляемая форма</p>' +
-        "</div>" +
+        oneCHead("Кнопка 1С", "Управляемая форма") +
         propSection("Положение", positionFields(nodes)) +
         propSection("Макет", layoutFields(nodes)) +
         buttonOneCSections(nodes) +
+        laterPropertyExtra(nodes);
+    } else if (inspectorKind) {
+      var meta = ONE_C_INSPECTOR[inspectorKind];
+      dom.propertiesMount.innerHTML =
+        oneCHead(meta.title, meta.note) +
+        propSection("Положение", positionFields(nodes)) +
+        renderOneCSections(nodes, inspectorKind) +
         laterPropertyExtra(nodes);
     } else {
       dom.propertiesMount.innerHTML =
@@ -227,6 +230,7 @@ export function renderProperties() {
     bindMetricScrub(nodes);
     bindPlatformProperties(nodes);
     bindButtonProperties(nodes);
+    bindOneCProperties(nodes);
     bindLaterProperties(nodes);
     var deleteButton = document.getElementById("delete-frame-prop");
     if (deleteButton) deleteButton.addEventListener("click", deleteSelectedFrame);
@@ -253,7 +257,9 @@ export function metricInput(id, label, field) {
 export function positionFields(nodes) {
     var charMode = nodes.length && nodes.every(usesCharWidth);
     var flow = nodes.length && nodes.every(isFlowChild);
-    var buttons = nodes.length && nodes.every(isButtonType);
+    var oneCSize = nodes.length && nodes.every(function (item) {
+      return isButtonType(item) || ONE_C_INSPECTOR[item.type];
+    });
     var xField = sameField(nodes, function (item) {
       return Math.round(typeof item.x === "number" ? item.x : 0);
     });
@@ -270,7 +276,7 @@ export function positionFields(nodes) {
     if (!flow) {
       html += metricInput("prop-x", "X", xField) + metricInput("prop-y", "Y", yField);
     }
-    if (!buttons) {
+    if (!oneCSize) {
       html += metricInput("prop-w", charMode ? "Символы" : "W", wField) + metricInput("prop-h", "H", hField);
     }
     if (!html) return "";

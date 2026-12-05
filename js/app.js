@@ -10,6 +10,7 @@ import "./render/html.js";
 import "./render/controls.js";
 import "./render/canvas.js";
 import "./render/properties.js";
+import "./render/inspector-1c.js";
 import { renderPalette } from "./render/palette.js";
 import { render } from "./render/chrome.js";
 import { bindLayers } from "./render/layers.js";

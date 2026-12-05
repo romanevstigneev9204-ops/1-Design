@@ -66,12 +66,32 @@ export function renderControl(node) {
       return shell(node, "control-check", '<span class="' + mark + '" aria-hidden="true"></span>' + titleHtml(node));
     }
     if (kind === "radio") {
+      var choices = String(node.choiceList || "")
+        .split(";")
+        .map(function (item) { return item.trim(); })
+        .filter(Boolean);
+      if (choices.length < 2) choices = ["Вариант 1", "Вариант 2"];
       var radioBody =
         node.radioKind === "tumbler"
-          ? '<div class="tumbler-bar"><span class="is-on">Вариант 1</span><span>Вариант 2</span></div>'
+          ? '<div class="tumbler-bar">' +
+            choices
+              .map(function (label, index) {
+                return "<span" + (index === 0 ? ' class="is-on"' : "") + ">" + escapeHtml(label) + "</span>";
+              })
+              .join("") +
+            "</div>"
           : '<div class="radio-list">' +
-            '<div class="radio-option"><span class="radio-dot is-on" aria-hidden="true"></span><span>Вариант 1</span></div>' +
-            '<div class="radio-option"><span class="radio-dot" aria-hidden="true"></span><span>Вариант 2</span></div>' +
+            choices
+              .map(function (label, index) {
+                return (
+                  '<div class="radio-option"><span class="radio-dot' +
+                  (index === 0 ? " is-on" : "") +
+                  '" aria-hidden="true"></span><span>' +
+                  escapeHtml(label) +
+                  "</span></div>"
+                );
+              })
+              .join("") +
             "</div>";
       return shell(node, "control-radio", titleHtml(node) + radioBody);
     }
@@ -93,19 +113,25 @@ export function renderControl(node) {
     if (kind === "hyperlink" || kind === "commandHyperlink") return shell(node, "control-link" + buttonFlags(node), buttonFaceHtml(node));
     if (kind === "table") {
       var tableLabel = node.tableDisplay === "tree" ? "Дерево" : node.tableDisplay === "hierarchical" ? "Иерархический список" : "Список";
-      var tableRows =
+      var gridClass = "fake-table";
+      if (node.gridH !== false) gridClass += " is-grid-h";
+      if (node.gridV !== false) gridClass += " is-grid-v";
+      var head = node.showHeader === false ? "" : '<div class="table-head">' + tableLabel + "</div>";
+      var body =
         node.tableDisplay === "tree"
-          ? '<div class="table-head">' +
-            tableLabel +
-            '</div><div class="table-tree">· Строка</div><div class="table-tree is-nested">· Вложенная</div>'
-          : '<div class="table-head">' + tableLabel + "</div><div></div><div></div>";
-      return shell(node, "control-table", titleHtml(node) + '<div class="fake-table">' + tableRows + "</div>" + (node.children.length ? childrenHtml(node, "") : ""));
+          ? '<div class="table-tree">· Строка</div><div class="table-tree is-nested">· Вложенная</div>'
+          : "<div></div><div></div>";
+      var foot = node.showFooter ? '<div class="table-foot">Подвал</div>' : "";
+      return shell(node, "control-table", titleHtml(node) + '<div class="' + gridClass + '">' + head + body + foot + "</div>" + (node.children.length ? childrenHtml(node, "") : ""));
     }
     if (kind === "group") return shell(node, groupClass(node), groupHeadHtml(node) + childrenHtml(node, "В группе нет элементов"));
     if (kind === "commands") return shell(node, "control-commands", titleHtml(node) + childrenHtml(node, "Панель пуста"));
     if (kind === "pages") return renderPages(node);
     if (kind === "page") {
-      return shell(node, "control-page", '<div class="tab is-on">' + titleHtml(node) + "</div>" + childrenHtml(node, "Страница пуста"));
+      var tabPic = node.picture
+        ? '<svg class="button-picture" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect></svg>'
+        : "";
+      return shell(node, "control-page", '<div class="tab is-on">' + tabPic + titleHtml(node) + "</div>" + childrenHtml(node, "Страница пуста"));
     }
     if (kind === "buttonGroup") return shell(node, "control-button-group", titleHtml(node) + childrenHtml(node, "Нет кнопок"));
     if (kind === "columnGroup") return shell(node, "control-columns", titleHtml(node) + childrenHtml(node, "Нет колонок"));

@@ -1,4 +1,4 @@
-import { BUTTON_TYPES, FLOW_TYPES, TYPES } from "./catalog.js";
+import { BUTTON_TYPES, FLOW_TYPES, ONE_C_INSPECTOR, TYPES } from "./catalog.js";
 import { dom } from "./dom.js";
 import { frameContaining, pageOfFrame, parentOfNode } from "./model/tree.js";
 import { titleHtml } from "./render/html.js";
@@ -120,8 +120,8 @@ export function groupClass(node) {
 export function groupHeadHtml(node) {
     var showTitle = node.showTitle !== false && node.display !== "none";
     var toggle = "";
+    var closed = node.behavior === "popup" ? node.open !== true : node.open === false;
     if (node.behavior === "collapsible" || node.behavior === "popup") {
-      var closed = node.behavior === "popup" ? node.open !== true : node.open === false;
       toggle =
         '<button type="button" class="group-toggle" data-toggle-group="' +
         node.id +
@@ -133,6 +133,7 @@ export function groupHeadHtml(node) {
         (closed ? "▸" : "▾") +
         "</button>";
     }
+    if (closed && node.collapsedTitle === "hide") showTitle = false;
     if (!showTitle && !toggle) return "";
     return '<div class="group-head">' + toggle + (showTitle ? titleHtml(node) : "") + "</div>";
   }
@@ -166,11 +167,14 @@ export function isButtonType(node) {
 export function formWidthOf(node) {
     if (typeof node.formWidth === "number") return Math.max(0, Math.round(node.formWidth));
     if (typeof node.width === "number") return Math.max(0, Math.round(node.width / CHAR_PX));
-    return 16;
+    if (isButtonType(node)) return 16;
+    return 0;
   }
 
 export function formHeightOf(node) {
     if (typeof node.formHeight === "number") return Math.max(0, Math.round(node.formHeight));
+    if (typeof node.height === "number") return Math.max(0, Math.round(node.height / FORM_LINE_PX));
+    if (node && node.type === "table") return 5;
     return 0;
   }
 
@@ -328,10 +332,15 @@ export function usesTitleControl(node) {
 
 export function titlePositionOf(node) {
     if (!node || node.type === "frame") return "none";
-    if (node.titlePosition === "top" || node.titlePosition === "none" || node.titlePosition === "left") {
+    if (node.titlePosition === "top" || node.titlePosition === "none" || node.titlePosition === "left" || node.titlePosition === "right" || node.titlePosition === "bottom") {
       return node.titlePosition;
     }
+    if (node.type === "checkbox") return "right";
     return TITLE_TOP_DEFAULT[node.type] ? "top" : "left";
+  }
+
+export function usesOneCPaint(node) {
+    return isButtonType(node) || !!(node && ONE_C_INSPECTOR[node.type]);
   }
 
 export function titleControlVisible(node) {
