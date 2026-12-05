@@ -7,7 +7,7 @@ import { currentPage, findNode, focusSelection, frameContaining, select, selecti
 import { render, renderStatus, syncArmed } from "../render/chrome.js";
 import { paintTitles } from "../render/html.js";
 import { renderPalette } from "../render/palette.js";
-import { bindSelect, bindText, fieldRow, renderProperties, sameField, selectBox } from "../render/properties.js";
+import { bindIconSet, bindIconToggle, bindSelect, bindText, fieldRow, ICON, iconSet, iconToggle, renderProperties, sameField, selectBox } from "../render/properties.js";
 import { state } from "../state.js";
 import { CANVAS_MIN, canvasOffset, canHugContent, escapeHtml, hugsContent, parentLabel, setHugContent, worldPoint } from "../util.js";
 
@@ -380,11 +380,32 @@ export function laterPropertyRows(nodes) {
     var visible = sameField(nodes, function (item) { return item.visible === false ? "no" : "yes"; });
     var enabled = sameField(nodes, function (item) { return item.enabled === false ? "no" : "yes"; });
     var position = sameField(nodes, function (item) { return item.titlePosition || "left"; });
-    html += fieldRow("Видимость", selectBox("prop-visible", visible.value || "yes", [["yes", "Да"], ["no", "Нет"]], visible.mixed));
+    html += fieldRow(
+      "Видимость",
+      iconToggle(
+        "prop-visible",
+        visible.value !== "no",
+        visible.mixed ? "Видимость" : visible.value === "no" ? "Показать" : "Скрыть",
+        visible.value === "no" ? ICON.eyeOff : ICON.eye,
+        visible.mixed
+      )
+    );
     html += fieldRow("Доступность", selectBox("prop-enabled", enabled.value || "yes", [["yes", "Да"], ["no", "Нет"]], enabled.mixed));
     var elements = nodes.filter(function (item) { return item.type !== "frame"; });
     if (elements.length === nodes.length) {
-      html += fieldRow("Положение заголовка", selectBox("prop-title-pos", position.value || "left", [["left", "Лево"], ["top", "Верх"], ["none", "Нет"]], position.mixed));
+      html += fieldRow(
+        "Положение заголовка",
+        iconSet(
+          "prop-title-pos",
+          position.value || "left",
+          [
+            { value: "left", tip: "Положение заголовка: лево", svg: ICON.titleLeft },
+            { value: "top", tip: "Положение заголовка: верх", svg: ICON.titleTop },
+            { value: "none", tip: "Положение заголовка: нет", svg: ICON.titleNone }
+          ],
+          position.mixed
+        )
+      );
       var data = sameField(nodes, function (item) { return item.dataPath || ""; });
       html += fieldRow('<label for="prop-data">Путь к данным</label>', '<input id="prop-data" class="title-input" value="' + escapeHtml(data.mixed ? "" : data.value) + '" placeholder="' + (data.mixed ? "Смешано" : "") + '">');
       var condition = sameField(nodes, function (item) { return item.condition || ""; });
@@ -450,7 +471,7 @@ export function laterPropertyExtra(nodes) {
   }
 
 export function bindLaterProperties(nodes) {
-    bindSelect("prop-visible", function (value) {
+    bindIconToggle("prop-visible", function (value) {
       nodes.forEach(function (node) {
         node.visible = value === "yes";
         if (node.fragmentRole === "instance") node.overrideVisible = true;
@@ -460,7 +481,7 @@ export function bindLaterProperties(nodes) {
     bindSelect("prop-enabled", function (value) {
       nodes.forEach(function (node) { node.enabled = value === "yes"; });
     });
-    bindSelect("prop-title-pos", function (value) {
+    bindIconSet("prop-title-pos", function (value) {
       nodes.forEach(function (node) { if (node.type !== "frame") node.titlePosition = value; });
     });
     bindSelect("prop-client-only", function (value) {

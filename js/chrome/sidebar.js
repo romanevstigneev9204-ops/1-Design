@@ -4,10 +4,16 @@ function bindLeftResize() {
     var sidebar = document.getElementById("sidebar-left");
     if (!handle || !sidebar) return;
     var drag = null;
-    var minWidth = 200;
+    var minWidth = 176;
+
+    function rightWidth() {
+      var raw = getComputedStyle(document.documentElement).getPropertyValue("--right");
+      var px = parseFloat(raw);
+      return isFinite(px) ? px : 236;
+    }
 
     function maxWidth() {
-      var room = window.innerWidth - 300 - 360;
+      var room = window.innerWidth - rightWidth() - 360;
       if (room < minWidth) return minWidth;
       if (room > 720) return 720;
       return room;

@@ -178,8 +178,32 @@ export function showDockTip(text, el) {
     var rect = el.getBoundingClientRect();
     tip.textContent = text;
     tip.hidden = false;
-    tip.style.left = rect.left + rect.width / 2 + "px";
-    tip.style.top = rect.top - 8 + "px";
+    var inRight = !!(el.closest && el.closest(".sidebar-right"));
+    if (inRight) {
+      tip.style.transform = "translate(-100%, -50%)";
+      tip.style.left = Math.max(8, rect.left - 8) + "px";
+      tip.style.top = rect.top + rect.height / 2 + "px";
+      var side = tip.getBoundingClientRect();
+      if (side.top < 6) tip.style.top = side.height / 2 + 6 + "px";
+      if (side.bottom > window.innerHeight - 6) tip.style.top = window.innerHeight - side.height / 2 - 6 + "px";
+      return;
+    }
+    tip.style.transform = "translate(-50%, -100%)";
+    var left = rect.left + rect.width / 2;
+    var top = rect.top - 8;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+    var box = tip.getBoundingClientRect();
+    if (box.right > window.innerWidth - 6) {
+      tip.style.left = window.innerWidth - box.width / 2 - 6 + "px";
+    }
+    if (box.left < 6) {
+      tip.style.left = box.width / 2 + 6 + "px";
+    }
+    if (box.top < 6) {
+      tip.style.top = rect.bottom + 8 + "px";
+      tip.style.transform = "translate(-50%, 0)";
+    }
   }
 
 export function hideDockTip() {

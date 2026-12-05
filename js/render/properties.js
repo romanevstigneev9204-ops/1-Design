@@ -7,12 +7,40 @@ import { bindLaterProperties, laterPropertyExtra, laterPropertyRows, syncFragmen
 import { applyElementName, nameTaken } from "../model/document.js";
 import { remember } from "../model/history.js";
 import { currentPage, selectionList } from "../model/tree.js";
+import { hideDockTip, watchDockTips } from "./palette.js";
 import { state } from "../state.js";
 import { applyCharWidth, canHugContent, charWidthOf, clampCanvas, escapeHtml, groupingOf, hostElement, hugsContent, identValid, isFlowChild, MULTI_MIN_H, nodeSize, setHugContent, usesCharWidth } from "../util.js";
 import { applyFrameBox, applyNodeBox, fitStage } from "./canvas.js";
 import { markSelection, render, renderStatus, showRefuse, syncDocName } from "./chrome.js";
 import { paintTitles } from "./html.js";
 import { renderLayers } from "./layers.js";
+
+function glyph(inner) {
+  return '<svg viewBox="0 0 16 16" aria-hidden="true">' + inner + "</svg>";
+}
+
+export var ICON = {
+  groupV: glyph('<rect x="3" y="2.2" width="10" height="3.2" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect x="3" y="6.4" width="10" height="3.2" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect x="3" y="10.6" width="10" height="3.2" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect>'),
+  groupH: glyph('<rect x="2.2" y="3" width="3.2" height="10" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect x="6.4" y="3" width="3.2" height="10" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect x="10.6" y="3" width="3.2" height="10" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect>'),
+  groupCell: glyph('<rect x="2.5" y="2.5" width="11" height="11" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect x="5.2" y="5.2" width="5.6" height="5.6" rx="0.7" fill="none" stroke="currentColor" stroke-width="1.3"></rect>'),
+  hug: glyph('<path d="M6 3.2H3.2V6M10 3.2h2.8V6M6 12.8H3.2V10M10 12.8h2.8V10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>'),
+  auto: glyph('<rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"></rect>'),
+  fillH: glyph('<path d="M1.8 8h5.2M14.2 8H9M5.2 5.6 1.8 8l3.4 2.4M10.8 5.6 14.2 8l-3.4 2.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>'),
+  fillV: glyph('<path d="M8 1.8v5.2M8 14.2V9M5.6 5.2 8 1.8 10.4 5.2M5.6 10.8 8 14.2l2.4-3.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>'),
+  fixed: glyph('<rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"></rect>'),
+  clip: glyph('<path d="M5 1.8v9.4H14.2M1.8 5h9.4v9.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>'),
+  eye: glyph('<path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z" fill="none" stroke="currentColor" stroke-width="1.3"></path><circle cx="8" cy="8" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"></circle>'),
+  eyeOff: glyph('<path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z" fill="none" stroke="currentColor" stroke-width="1.3"></path><circle cx="8" cy="8" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"></circle><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.3"></path>'),
+  alignL: glyph('<path d="M2.5 2.2v11.6M5.5 4.2h8M5.5 7.5h5.5M5.5 10.8h8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
+  alignCX: glyph('<path d="M8 2.2v11.6M4.2 4.2h7.6M5.2 7.5h5.6M4.2 10.8h7.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
+  alignR: glyph('<path d="M13.5 2.2v11.6M2.5 4.2h8M5 7.5h6.5M2.5 10.8h8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
+  alignT: glyph('<path d="M2.2 2.5h11.6M4.2 5.5v8M7.5 5.5v5.5M10.8 5.5v8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
+  alignCY: glyph('<path d="M2.2 8h11.6M4.2 4.2v7.6M7.5 5.2v5.6M10.8 4.2v7.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
+  alignB: glyph('<path d="M2.2 13.5h11.6M4.2 2.5v8M7.5 5v6.5M10.8 2.5v8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>'),
+  titleLeft: glyph('<rect x="1.8" y="4.2" width="4.2" height="7.6" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><rect x="7.2" y="5.4" width="7" height="5.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect>'),
+  titleTop: glyph('<rect x="3" y="2" width="10" height="3.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><rect x="3" y="6.6" width="10" height="7.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect>'),
+  titleNone: glyph('<rect x="3" y="4.4" width="10" height="7.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.25"></rect><path d="M3.4 12.8 12.6 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>')
+};
 
 export function sameField(nodes, read) {
     if (!nodes.length) return { mixed: true, value: "" };
@@ -24,6 +52,7 @@ export function sameField(nodes, read) {
   }
 
 export function renderProperties() {
+    hideDockTip();
     var nodes = selectionList();
     var node = nodes.length ? nodes[nodes.length - 1] : null;
     if (!node || !node.type) {
@@ -161,11 +190,15 @@ export function renderProperties() {
     bindLaterProperties(nodes);
     var deleteButton = document.getElementById("delete-frame-prop");
     if (deleteButton) deleteButton.addEventListener("click", deleteSelectedFrame);
+    watchDockTips(dom.propertiesMount);
   }
 
 export function metricInput(id, label, field) {
+    var wide = label.length > 2 ? " is-wide" : "";
     return (
-      '<label class="metric-field"><span>' +
+      '<label class="metric-field' +
+      wide +
+      '"><span>' +
       label +
       '</span><input id="' +
       id +
@@ -199,21 +232,18 @@ export function coordFields(nodes) {
         metricInput("prop-y", "Y", yField) +
         "</div></div>";
     var hugHosts = nodes.filter(canHugContent);
-    var hugRow = "";
+    var hugButton = "";
     if (hugHosts.length && hugHosts.length === nodes.length) {
       var hug = sameField(nodes, function (item) { return hugsContent(item) ? "yes" : "no"; });
-      hugRow = fieldRow(
-        "Обнять контент",
-        selectBox("prop-hug", hug.value || "yes", [["yes", "Да"], ["no", "Нет"]], hug.mixed)
-      );
+      hugButton = iconToggle("prop-hug", hug.value === "yes", "Обнять контент", ICON.hug, hug.mixed);
     }
     return (
       coords +
       '<div class="metric-block"><p class="coord-caption">Размеры</p><div class="metric-line">' +
-      metricInput("prop-w", charMode ? "Символы" : "Ширина", wField) +
-      metricInput("prop-h", "Высота", hField) +
-      "</div></div>" +
-      hugRow
+      metricInput("prop-w", charMode ? "Символы" : "W", wField) +
+      metricInput("prop-h", "H", hField) +
+      hugButton +
+      "</div></div>"
     );
   }
 
@@ -378,7 +408,7 @@ export function syncHugSelect(nodes) {
     var list = nodes || [];
     if (!list.length || !list.every(canHugContent)) return;
     var hug = sameField(list, function (item) { return hugsContent(item) ? "yes" : "no"; });
-    hugInput.value = hug.mixed ? "" : hug.value;
+    syncIconToggle(hugInput, hug.mixed ? null : hug.value === "yes");
   }
 
 export function syncCoordFields(node) {
@@ -396,7 +426,16 @@ export function syncCoordFields(node) {
   }
 
 export function fieldRow(label, inner) {
-    return '<div class="property-row"><dt>' + label + "</dt><dd>" + inner + "</dd></div>";
+    var icon = /\bprop-icon/.test(inner);
+    return (
+      '<div class="property-row' +
+      (icon ? " property-icons" : "") +
+      '"><dt>' +
+      label +
+      "</dt><dd>" +
+      inner +
+      "</dd></div>"
+    );
   }
 
 export function selectBox(id, value, pairs, mixed) {
@@ -408,6 +447,70 @@ export function selectBox(id, value, pairs, mixed) {
     return html + "</select>";
   }
 
+export function iconSet(id, value, items, mixed) {
+    return (
+      '<div class="prop-icon-set" id="' +
+      id +
+      '"' +
+      (mixed ? ' data-mixed="1"' : "") +
+      ">" +
+      items
+        .map(function (item) {
+          var on = !mixed && String(item.value) === String(value);
+          return (
+            '<button type="button" class="prop-icon' +
+            (on ? " is-on" : "") +
+            '" data-value="' +
+            item.value +
+            '" data-tip="' +
+            escapeHtml(item.tip) +
+            '" aria-label="' +
+            escapeHtml(item.tip) +
+            '" aria-pressed="' +
+            (on ? "true" : "false") +
+            '">' +
+            item.svg +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+export function iconToggle(id, isOn, tip, svg, mixed) {
+    var pressed = !mixed && !!isOn;
+    return (
+      '<button type="button" class="prop-icon' +
+      (pressed ? " is-on" : "") +
+      (mixed ? " is-mixed" : "") +
+      '" id="' +
+      id +
+      '" data-tip="' +
+      escapeHtml(tip) +
+      '" aria-label="' +
+      escapeHtml(tip) +
+      '" aria-pressed="' +
+      (pressed ? "true" : "false") +
+      '">' +
+      svg +
+      "</button>"
+    );
+  }
+
+export function syncIconToggle(button, isOn) {
+    if (!button) return;
+    if (isOn === null) {
+      button.classList.remove("is-on");
+      button.classList.add("is-mixed");
+      button.setAttribute("aria-pressed", "false");
+      return;
+    }
+    button.classList.toggle("is-on", !!isOn);
+    button.classList.remove("is-mixed");
+    button.setAttribute("aria-pressed", isOn ? "true" : "false");
+  }
+
 export function platformPropertyRows(nodes) {
     var html = "";
     var groups = nodes.filter(function (item) {
@@ -417,10 +520,14 @@ export function platformPropertyRows(nodes) {
       var grouping = sameField(nodes, function (item) { return groupingOf(item); });
       html += fieldRow(
         "Группировка",
-        selectBox(
+        iconSet(
           "prop-grouping",
           grouping.value || "vertical",
-          [["vertical", "Вертикальная"], ["horizontal", "Горизонтальная"], ["cell", "В ячейке"]],
+          [
+            { value: "vertical", tip: "Вертикальная", svg: ICON.groupV },
+            { value: "horizontal", tip: "Горизонтальная", svg: ICON.groupH },
+            { value: "cell", tip: "В ячейке", svg: ICON.groupCell }
+          ],
           grouping.mixed
         )
       );
@@ -469,15 +576,64 @@ export function platformPropertyRows(nodes) {
           (gap.mixed ? "Смешано" : "") +
           '">'
       );
-      html += fieldRow("Горизонтальное положение", selectBox("prop-halign", hAlign.value || "left", [["left", "Лево"], ["center", "Центр"], ["right", "Право"]], hAlign.mixed));
-      html += fieldRow("Вертикальное положение", selectBox("prop-valign", vAlign.value || "top", [["top", "Верх"], ["center", "Центр"], ["bottom", "Низ"]], vAlign.mixed));
+      html += fieldRow(
+        "Положение",
+        '<div class="prop-stretch">' +
+          iconSet(
+            "prop-halign",
+            hAlign.value || "left",
+            [
+              { value: "left", tip: "Горизонтально: лево", svg: ICON.alignL },
+              { value: "center", tip: "Горизонтально: центр", svg: ICON.alignCX },
+              { value: "right", tip: "Горизонтально: право", svg: ICON.alignR }
+            ],
+            hAlign.mixed
+          ) +
+          iconSet(
+            "prop-valign",
+            vAlign.value || "top",
+            [
+              { value: "top", tip: "Вертикально: верх", svg: ICON.alignT },
+              { value: "center", tip: "Вертикально: центр", svg: ICON.alignCY },
+              { value: "bottom", tip: "Вертикально: низ", svg: ICON.alignB }
+            ],
+            vAlign.mixed
+          ) +
+          "</div>"
+      );
     }
     var stretchable = nodes.filter(function (item) { return item.type !== "frame"; });
     if (stretchable.length && stretchable.length === nodes.length) {
       var stretchH = sameField(nodes, function (item) { return item.stretchH || "auto"; });
       var stretchV = sameField(nodes, function (item) { return item.stretchV || "auto"; });
-      html += fieldRow("Растягивать по горизонтали", selectBox("prop-stretch-h", stretchH.value || "auto", [["auto", "Авто"], ["yes", "Да"], ["no", "Нет"]], stretchH.mixed));
-      html += fieldRow("Растягивать по вертикали", selectBox("prop-stretch-v", stretchV.value || "auto", [["auto", "Авто"], ["yes", "Да"], ["no", "Нет"]], stretchV.mixed));
+      html += fieldRow(
+        "Растягивание",
+        '<div class="prop-stretch">' +
+          '<div class="prop-icon-line"><span class="prop-icon-axis" aria-hidden="true">↔</span>' +
+          iconSet(
+            "prop-stretch-h",
+            stretchH.value || "auto",
+            [
+              { value: "auto", tip: "Растягивать по горизонтали: Авто", svg: ICON.auto },
+              { value: "yes", tip: "Растягивать по горизонтали: Да", svg: ICON.fillH },
+              { value: "no", tip: "Растягивать по горизонтали: Нет", svg: ICON.fixed }
+            ],
+            stretchH.mixed
+          ) +
+          "</div>" +
+          '<div class="prop-icon-line"><span class="prop-icon-axis" aria-hidden="true">↕</span>' +
+          iconSet(
+            "prop-stretch-v",
+            stretchV.value || "auto",
+            [
+              { value: "auto", tip: "Растягивать по вертикали: Авто", svg: ICON.auto },
+              { value: "yes", tip: "Растягивать по вертикали: Да", svg: ICON.fillV },
+              { value: "no", tip: "Растягивать по вертикали: Нет", svg: ICON.fixed }
+            ],
+            stretchV.mixed
+          ) +
+          "</div></div>"
+      );
     }
     if (nodes.every(function (item) { return item.type === "checkbox"; })) {
       var check = sameField(nodes, function (item) { return item.checkKind || "auto"; });
@@ -518,18 +674,21 @@ export function platformPropertyRows(nodes) {
     }
     if (nodes.every(function (item) { return item.type === "frame"; })) {
       var clip = sameField(nodes, function (item) { return item.clip ? "yes" : "no"; });
-      html += fieldRow("Обрезка", selectBox("prop-clip", clip.value || "no", [["no", "Нет"], ["yes", "Да"]], clip.mixed));
+      html += fieldRow(
+        "Обрезка",
+        iconToggle("prop-clip", clip.value === "yes", "Обрезка", ICON.clip, clip.mixed)
+      );
     }
     return html;
   }
 
 export function bindPlatformProperties(nodes) {
-    bindSelect("prop-hug", function (value) {
+    bindIconToggle("prop-hug", function (value) {
       nodes.forEach(function (node) {
         setHugContent(node, value === "yes");
       });
     });
-    bindSelect("prop-grouping", function (value) {
+    bindIconSet("prop-grouping", function (value) {
       nodes.forEach(function (node) {
         node.grouping = value;
         if (hugsContent(node)) {
@@ -550,16 +709,16 @@ export function bindPlatformProperties(nodes) {
     bindSelect("prop-through", function (value) {
       nodes.forEach(function (node) { node.throughAlign = value; });
     });
-    bindSelect("prop-halign", function (value) {
+    bindIconSet("prop-halign", function (value) {
       nodes.forEach(function (node) { node.hAlign = value; });
     });
-    bindSelect("prop-valign", function (value) {
+    bindIconSet("prop-valign", function (value) {
       nodes.forEach(function (node) { node.vAlign = value; });
     });
-    bindSelect("prop-stretch-h", function (value) {
+    bindIconSet("prop-stretch-h", function (value) {
       nodes.forEach(function (node) { node.stretchH = value; });
     });
-    bindSelect("prop-stretch-v", function (value) {
+    bindIconSet("prop-stretch-v", function (value) {
       nodes.forEach(function (node) { node.stretchV = value; });
     });
     bindSelect("prop-check-kind", function (value) {
@@ -581,7 +740,7 @@ export function bindPlatformProperties(nodes) {
     bindSelect("prop-pages-display", function (value) {
       nodes.forEach(function (node) { node.pagesDisplay = value; });
     });
-    bindSelect("prop-clip", function (value) {
+    bindIconToggle("prop-clip", function (value) {
       nodes.forEach(function (node) { node.clip = value === "yes"; });
     });
     bindText("prop-gap", function (value) {
@@ -598,6 +757,31 @@ export function bindSelect(id, apply) {
       if (!el.value) return;
       remember();
       apply(el.value);
+      render();
+    });
+  }
+
+export function bindIconSet(id, apply) {
+    var root = document.getElementById(id);
+    if (!root) return;
+    root.querySelectorAll(".prop-icon").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var value = button.getAttribute("data-value");
+        if (!value) return;
+        remember();
+        apply(value);
+        render();
+      });
+    });
+  }
+
+export function bindIconToggle(id, apply) {
+    var button = document.getElementById(id);
+    if (!button) return;
+    button.addEventListener("click", function () {
+      var next = button.getAttribute("aria-pressed") === "true" ? "no" : "yes";
+      remember();
+      apply(next);
       render();
     });
   }
