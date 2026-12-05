@@ -1,0 +1,242 @@
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 980px;
+}
+
+.topbar {
+  position: relative;
+  z-index: 30;
+  height: var(--header);
+  display: grid;
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+  align-items: center;
+  background: var(--topbar);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 14px;
+}
+
+.brand-mark {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border-radius: 4px;
+  background: linear-gradient(#ffe56a, #e2b100);
+  box-shadow: inset 0 0 0 1px rgba(80, 60, 0, 0.18);
+}
+
+.brand h1 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.doc-name {
+  text-align: center;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 12px;
+}
+
+.topbar-side {
+  grid-column: 2 / -1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-right: 14px;
+  white-space: nowrap;
+}
+
+.theme-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.theme-sun {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.theme-sun:hover,
+.theme-sun[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.theme-sun:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.theme-sun-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.theme-list {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 5;
+  min-width: 148px;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.theme-list[hidden] {
+  display: none;
+}
+
+.theme-list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-list-item:hover {
+  background: var(--hover);
+}
+
+.theme-list-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.theme-check {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  visibility: hidden;
+}
+
+.theme-list-item[aria-checked="true"] .theme-check {
+  visibility: visible;
+}
+
+.presence {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.topbar-meta {
+  justify-self: end;
+  margin-right: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+}
+
+.statusbar {
+  height: var(--status);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: var(--topbar);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  body {
+    overflow: auto;
+  }
+
+  .app {
+    min-width: 0;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .topbar,
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    height: auto;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .brand,
+  .topbar-meta {
+    padding-left: 0;
+    margin-right: 0;
+  }
+
+  .topbar-meta {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .topbar-side {
+    grid-column: 1;
+    justify-self: start;
+    margin-right: 0;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .canvas {
+    min-height: 420px;
+  }
+}

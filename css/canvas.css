@@ -1,0 +1,206 @@
+.toolbar-icon {
+  width: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toolbar-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+}
+
+.canvas-toolbar {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 40px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 6px 12px;
+  background: var(--topbar);
+  border-bottom: 1px solid var(--line);
+}
+
+.form-title-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  max-width: calc(100% - 240px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.form-title {
+  margin: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  display: block;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.toolbar-edge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.history-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.history-button {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.history-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.history-icon.is-forward {
+  transform: scaleX(-1);
+}
+
+.history-button:disabled {
+  opacity: 0.32;
+}
+
+.history-button:not(:disabled) {
+  color: var(--text);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.toolbar-later {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
+
+.later-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.canvas-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: -8px -8px;
+}
+
+.canvas-scaler {
+  position: relative;
+  z-index: 0;
+}
+
+.canvas-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.canvas-empty {
+  margin: 24px;
+  color: var(--empty);
+  font-size: 13px;
+}
+
+.canvas.is-armed .form-sheet {
+  cursor: crosshair;
+}
+
+.canvas.is-cursor .form-sheet.is-selected,
+.canvas.is-cursor .control.is-selected {
+  cursor: move;
+}
+
+.canvas.is-moving,
+.canvas.is-moving .form-sheet,
+.canvas.is-moving .control {
+  cursor: move;
+}
+
+.canvas.is-hand .canvas-viewport,
+.canvas.is-hand .form-sheet,
+.canvas.is-hand .form-caption,
+.canvas.is-hand .form-sheet .control,
+.canvas.is-hand .resize-handle {
+  cursor: grab;
+}
+
+.canvas.is-hand.is-panning .canvas-viewport,
+.canvas.is-hand.is-panning .form-sheet,
+.canvas.is-hand.is-panning .form-caption,
+.canvas.is-hand.is-panning .form-sheet .control,
+.canvas.is-hand.is-panning .resize-handle {
+  cursor: grabbing;
+}
+
+.canvas.is-armed .form-sheet .control,
+.canvas.is-armed .resize-handle {
+  cursor: pointer;
+}
+
+.place-marquee {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  border: 1px solid #0d99ff;
+  background: rgba(13, 153, 255, 0.16);
+  pointer-events: none;
+}
+
+.canvas.is-zoom .canvas-viewport,
+.canvas.is-zoom .form-sheet,
+.canvas.is-zoom .control,
+.canvas.is-zoom .resize-handle {
+  cursor: zoom-in;
+}
+
+.canvas.is-zoom.is-zoom-out .canvas-viewport,
+.canvas.is-zoom.is-zoom-out .form-sheet,
+.canvas.is-zoom.is-zoom-out .control,
+.canvas.is-zoom.is-zoom-out .resize-handle {
+  cursor: zoom-out;
+}

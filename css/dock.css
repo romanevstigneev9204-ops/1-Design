@@ -1,0 +1,200 @@
+.component-dock {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  width: auto;
+  pointer-events: none;
+}
+
+.dock-bar,
+.dock-menu {
+  pointer-events: auto;
+}
+
+.dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: 100%;
+  padding: 6px 8px;
+  background: #2c2c2c;
+  color: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow-x: auto;
+}
+
+.dock-tool {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.dock-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 6px 0;
+  background: rgba(255, 255, 255, 0.2);
+  flex: 0 0 auto;
+}
+
+.dock-text {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dock-text:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock-tip {
+  position: fixed;
+  z-index: 40;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #1a1d23;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.dock-tip[hidden] {
+  display: none;
+}
+
+.dock-icon,
+.dock-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dock-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.dock-icon.is-selected {
+  background: #0d99ff;
+}
+
+.dock-icon:hover:not(.is-selected) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock-chevron {
+  width: 22px;
+  height: 28px;
+  margin-left: 1px;
+  padding: 0;
+  border-radius: 7px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.dock-chevron:hover,
+.dock-chevron[aria-expanded="true"]:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.dock-chevron[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.dock-chevron svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
+.dock-icon .icon {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}
+
+.dock-icon:focus-visible,
+.dock-chevron:focus-visible,
+.dock-menu-item:focus-visible {
+  outline: 2px solid #9ec0ff;
+  outline-offset: -2px;
+}
+
+.dock-menu {
+  position: fixed;
+  width: max-content;
+  min-width: 240px;
+  max-width: 420px;
+  max-height: 420px;
+  overflow: auto;
+  padding: 6px;
+  background: #2c2c2c;
+  color: #f3f5f8;
+  border: 1px solid #4c5563;
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.dock-menu[hidden] {
+  display: none;
+}
+
+.dock-menu-caption {
+  margin: 4px 8px 6px;
+  color: #9aa3b2;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dock-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-menu-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock-menu-item .icon {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+}
+
+.dock-menu-label {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+}

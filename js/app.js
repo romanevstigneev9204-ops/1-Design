@@ -1,0 +1,54 @@
+import { bindDom } from "./dom.js";
+import { state } from "./state.js";
+import { createPage } from "./model/document.js";
+import { loadSavedFile } from "./model/persist.js";
+import { renderPalette } from "./render/palette.js";
+import { render } from "./render/chrome.js";
+import { bindLayers } from "./render/layers.js";
+import { bindSelectGestures } from "./interact/select.js";
+import { bindCamera } from "./interact/camera.js";
+import { bindResize } from "./interact/resize.js";
+import { bindPages } from "./render/pages.js";
+import { bindPlace } from "./interact/place.js";
+import { bindMove } from "./interact/move.js";
+import { bindContextMenu } from "./interact/context-menu.js";
+import { bindTools } from "./interact/tools.js";
+import { bindKeyboard } from "./interact/keyboard.js";
+import { bindHistory } from "./model/history.js";
+import { bindRulers } from "./chrome/rulers-guides.js";
+import { bindGrid } from "./chrome/grid.js";
+import { bindLater } from "./later/index.js";
+import { bindTheme } from "./chrome/theme.js";
+import { bindSidebar } from "./chrome/sidebar.js";
+
+function boot() {
+  bindDom();
+  bindLayers();
+  bindSelectGestures();
+  bindCamera();
+  bindResize();
+  bindPages();
+  bindPlace();
+  bindMove();
+  bindContextMenu();
+  bindTools();
+  bindKeyboard();
+  bindHistory();
+  bindRulers();
+  bindGrid();
+  bindLater();
+  bindTheme();
+  bindSidebar();
+  loadSavedFile();
+  if (!state.pages.length) {
+    var page = createPage();
+    state.pages = [page];
+    state.currentPageId = page.id;
+    state.selectedId = page.frames[0].id;
+    state.selectedIds = [state.selectedId];
+  }
+  renderPalette();
+  render();
+}
+
+boot();

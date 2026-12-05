@@ -1,0 +1,196 @@
+.breadcrumbs {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.crumb {
+  max-width: 140px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.crumb:hover,
+.crumb.is-current {
+  color: var(--text);
+}
+
+.crumb-sep {
+  color: var(--sep);
+}
+
+.canvas-section {
+  position: absolute;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: 12px;
+}
+
+.section-label {
+  padding: 6px 12px;
+  color: var(--selection-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.canvas-section.is-selected {
+  outline: 2px solid var(--focus);
+}
+
+.comment-pin {
+  position: absolute;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  margin: -4px 0 0 -4px;
+  border: 0;
+  border-radius: 11px 11px 11px 2px;
+  background: #e2b100;
+  color: #1a1d23;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comment-pin.is-on {
+  outline: 2px solid var(--focus);
+}
+
+.layer-item.is-section {
+  background: var(--section-bg);
+}
+
+.form-sheet-body > .control.is-suggested {
+  overflow: visible;
+}
+
+.control.is-suggested > .js-title,
+.control.is-suggested .control-children > .control-empty {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  font-size: 11px;
+  color: #163e86;
+}
+
+.control.is-suggested .control-children > .control {
+  position: absolute;
+}
+
+.control.has-condition {
+  box-shadow: inset 3px 0 0 #c47b00;
+}
+
+.control.has-link {
+  box-shadow: inset 0 0 0 1px #8eaddf;
+}
+
+.control.is-fragment-master {
+  box-shadow: inset 0 -2px 0 #1f4b99;
+}
+
+.control.is-fragment-instance {
+  box-shadow: inset 0 -2px 0 #c47b00;
+}
+
+.file-menu {
+  position: absolute;
+  z-index: 20;
+  top: 78px;
+  right: 16px;
+  width: 280px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.file-menu h3 {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.file-menu .title-input,
+.file-menu .toolbar-button,
+.file-row {
+  margin-top: 6px;
+}
+
+.file-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.file-row .title-input {
+  flex: 1;
+}
+
+.menu-note,
+.comment-resolved {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.peer-cursor {
+  position: absolute;
+  z-index: 9;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--focus);
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.inspector-block {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+body.is-preview .sidebar,
+body.is-preview .component-dock,
+body.is-preview .resize-handle,
+body.is-preview .breadcrumbs,
+body.is-preview .ruler,
+body.is-preview .ruler-corner,
+body.is-preview .layout-guides,
+body.is-preview .canvas-section,
+body.is-preview .user-guide,
+body.is-preview .canvas-floats {
+  display: none !important;
+}
+
+body.is-preview .toolbar-later .toolbar-button:not(#toggle-preview) {
+  display: none;
+}
+
+body.is-preview .form-sheet.is-selected {
+  border-color: #b9b9b9;
+  box-shadow: var(--shadow);
+}
+
+body.is-preview .control.is-selected {
+  outline: none;
+}
+
+body.is-preview .control.is-client-off,
+body.is-preview .control.has-condition {
+  display: none;
+}
