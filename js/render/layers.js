@@ -60,7 +60,9 @@ export function layerIcon(node) {
       if (node.checkKind === "tumbler") return ICONS.checkTumbler || ICONS.check;
     }
     if (node.type === "frame") return ICONS.form;
-    return ICONS[(TYPES[node.type] || {}).icon] || ICONS.form;
+    var key = (TYPES[node.type] || {}).icon;
+    if (node.type === "group" || key === "group") return "";
+    return ICONS[key] || ICONS.form;
   }
 
 export function layerButton(node) {
