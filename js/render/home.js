@@ -1,7 +1,16 @@
-import { frameCamera } from "../interact/camera.js";
+import { applyZoom, frameCamera } from "../interact/camera.js";
 import { createPage } from "../model/document.js";
 import { restoreState } from "../model/history.js";
-import { countForms, ensureLibrary, fileMatches, nextFileName, readFiles, writeFile, writeFiles } from "../model/persist.js";
+import {
+  countForms,
+  ensureLibrary,
+  fileMatches,
+  nextFileName,
+  readFiles,
+  writeFile,
+  writeFiles,
+  writeOpenIds
+} from "../model/persist.js";
 import { state } from "../state.js";
 import { escapeHtml } from "../util.js";
 import { render } from "./chrome.js";
@@ -37,6 +46,36 @@ function applyScreen() {
   }
 }
 
+function persistOpenIds() {
+  writeOpenIds(state.openFileIds || []);
+}
+
+function addOpenFile(id) {
+  if (!id) return;
+  if (!state.openFileIds) state.openFileIds = [];
+  if (state.openFileIds.indexOf(id) < 0) state.openFileIds.push(id);
+  persistOpenIds();
+}
+
+function fileById(id) {
+  var files = readFiles();
+  for (var i = 0; i < files.length; i += 1) {
+    if (files[i].id === id) return files[i];
+  }
+  return null;
+}
+
+function applyView(view) {
+  if (view && typeof view.zoom === "number") {
+    state.zoom = view.zoom;
+    if (typeof view.panX === "number") state.panX = view.panX;
+    if (typeof view.panY === "number") state.panY = view.panY;
+    applyZoom();
+    return;
+  }
+  frameCamera();
+}
+
 function blankDocument() {
   state.pages = [];
   state.currentPageId = null;
@@ -59,6 +98,57 @@ function blankDocument() {
   state.selectedId = page.frames[0].id;
   state.selectedIds = [state.selectedId];
   frameCamera();
+}
+
+function fileTabIcon() {
+  return (
+    '<svg class="page-tab-icon" viewBox="0 0 16 16" aria-hidden="true">' +
+    '<path d="M4.2 2.8h5.1L11.8 5.4v7.8H4.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path>' +
+    '<path d="M9.2 2.8v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path>' +
+    "</svg>"
+  );
+}
+
+function fileTabCloseIcon() {
+  return (
+    '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true">' +
+    '<path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>' +
+    "</svg>"
+  );
+}
+
+export function renderFileTabs() {
+  var mount = document.getElementById("file-tabs");
+  if (!mount) return;
+  var onEditor = state.screen === "editor";
+  mount.innerHTML = (state.openFileIds || [])
+    .map(function (id) {
+      var file = fileById(id);
+      if (!file) return "";
+      var selected = onEditor && id === state.currentFileId;
+      return (
+        '<div class="page-tab" role="tab" data-file="' +
+        escapeHtml(file.id) +
+        '" aria-selected="' +
+        (selected ? "true" : "false") +
+        '" tabindex="' +
+        (selected ? "0" : "-1") +
+        '" title="' +
+        escapeHtml(file.name || "Файл") +
+        '">' +
+        fileTabIcon() +
+        '<span class="page-tab-title">' +
+        escapeHtml(file.name || "Файл") +
+        '</span><span class="page-tab-close-wrap" title="Закрыть файл"><button type="button" class="page-tab-close" data-close-file="' +
+        escapeHtml(file.id) +
+        '" aria-label="Закрыть файл">' +
+        fileTabCloseIcon() +
+        "</button></span></div>"
+      );
+    })
+    .join("");
+  var active = mount.querySelector('.page-tab[aria-selected="true"]');
+  if (active && active.scrollIntoView) active.scrollIntoView({ inline: "nearest", block: "nearest" });
 }
 
 export function renderHome() {
@@ -114,6 +204,7 @@ export function showHome() {
   state.fileQuery = "";
   applyScreen();
   renderHome();
+  renderFileTabs();
   var search = document.getElementById("home-search");
   if (search) search.focus();
 }
@@ -122,27 +213,55 @@ export function showEditor() {
   state.screen = "editor";
   applyScreen();
   render();
+  renderFileTabs();
 }
 
-export function openFile(id) {
-  var files = readFiles();
-  var file = null;
-  for (var i = 0; i < files.length; i += 1) {
-    if (files[i].id === id) file = files[i];
-  }
+export function switchToFile(id) {
+  var file = fileById(id);
   if (!file || !file.state || !file.state.pages || !file.state.pages.length) return;
+  addOpenFile(id);
+  if (state.currentFileId === id) {
+    if (state.screen !== "editor") showEditor();
+    else renderFileTabs();
+    return;
+  }
+  if (state.currentFileId) writeFile();
   state.historyPast = [];
   state.historyFuture = [];
-  state.currentFileId = file.id;
+  state.currentFileId = id;
   state.screen = "editor";
   applyScreen();
   restoreState(file.state);
-  frameCamera();
+  applyView(file.view);
   writeFile();
+  renderFileTabs();
+}
+
+export function closeFileTab(id) {
+  var index = (state.openFileIds || []).indexOf(id);
+  if (index < 0) return;
+  if (id === state.currentFileId) writeFile();
+  state.openFileIds.splice(index, 1);
+  persistOpenIds();
+  if (id !== state.currentFileId) {
+    renderFileTabs();
+    if (state.screen === "home") renderHome();
+    return;
+  }
+  if (state.openFileIds.length) {
+    switchToFile(state.openFileIds[Math.min(index, state.openFileIds.length - 1)]);
+    return;
+  }
+  state.currentFileId = null;
+  showHome();
+}
+
+export function openFile(id) {
+  switchToFile(id);
 }
 
 export function createNewFile() {
-  if (state.screen !== "home") writeFile();
+  if (state.currentFileId) writeFile();
   var files = readFiles();
   var id = "file-" + Date.now();
   blankDocument();
@@ -155,14 +274,18 @@ export function createNewFile() {
     state: null
   });
   writeFiles(files);
+  addOpenFile(id);
   applyScreen();
+  frameCamera();
   render();
   writeFile();
+  renderFileTabs();
 }
 
 export function bindHome() {
   ensureLibrary();
   applyScreen();
+  renderFileTabs();
   var homeBtn = document.getElementById("go-home");
   if (homeBtn) {
     homeBtn.addEventListener("click", function () {
@@ -176,6 +299,8 @@ export function bindHome() {
   }
   var add = document.getElementById("home-new");
   if (add) add.addEventListener("click", createNewFile);
+  var addTab = document.getElementById("add-file-tab");
+  if (addTab) addTab.addEventListener("click", createNewFile);
   var search = document.getElementById("home-search");
   if (search) {
     search.addEventListener("input", function () {
@@ -189,6 +314,28 @@ export function bindHome() {
       var button = event.target.closest("[data-file]");
       if (!button) return;
       openFile(button.getAttribute("data-file"));
+    });
+  }
+  var tabs = document.getElementById("file-tabs");
+  if (tabs) {
+    tabs.addEventListener("click", function (event) {
+      var close = event.target.closest("[data-close-file]");
+      if (close) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeFileTab(close.getAttribute("data-close-file"));
+        return;
+      }
+      var tab = event.target.closest("[data-file]");
+      if (tab) switchToFile(tab.getAttribute("data-file"));
+    });
+    tabs.addEventListener("keydown", function (event) {
+      if (event.target.closest("[data-close-file]")) return;
+      if (event.key !== "Enter" && event.key !== " ") return;
+      var tab = event.target.closest("[data-file]");
+      if (!tab) return;
+      event.preventDefault();
+      switchToFile(tab.getAttribute("data-file"));
     });
   }
 }

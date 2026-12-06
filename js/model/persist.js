@@ -14,6 +14,8 @@ export var FILES_KEY = "fesco-prototype-files";
 
 export var OPEN_ID_KEY = "fesco-prototype-open-id";
 
+export var OPEN_IDS_KEY = "fesco-prototype-open-ids";
+
 export function settleFormTitles(list) {
     (list || []).forEach(function (page) {
       (page.frames || []).forEach(function (frame) {
@@ -96,6 +98,23 @@ export function writeFiles(list) {
     storageSet(FILES_KEY, JSON.stringify(list || []));
   }
 
+export function readOpenIds() {
+    try {
+      var list = JSON.parse(storageGet(OPEN_IDS_KEY) || "[]");
+      return Array.isArray(list)
+        ? list.filter(function (id) {
+            return typeof id === "string" && id;
+          })
+        : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+export function writeOpenIds(list) {
+    storageSet(OPEN_IDS_KEY, JSON.stringify(list || []));
+  }
+
 export function countForms(pages) {
     var n = 0;
     (pages || []).forEach(function (page) {
@@ -141,6 +160,7 @@ export function saveOpenToLibrary() {
       if (files[i].id === state.currentFileId) {
         files[i].state = snapshot;
         files[i].updatedAt = Date.now();
+        files[i].view = { panX: state.panX, panY: state.panY, zoom: state.zoom };
         if (!files[i].name) files[i].name = nextFileName(files);
         found = true;
         break;
@@ -151,11 +171,13 @@ export function saveOpenToLibrary() {
         id: state.currentFileId,
         name: nextFileName(files),
         updatedAt: Date.now(),
-        state: snapshot
+        state: snapshot,
+        view: { panX: state.panX, panY: state.panY, zoom: state.zoom }
       });
     }
     writeFiles(files);
     storageSet(OPEN_ID_KEY, state.currentFileId);
+    writeOpenIds(state.openFileIds || []);
   }
 
 export function ensureLibrary() {
@@ -174,6 +196,8 @@ export function ensureLibrary() {
       writeFiles(files);
       storageSet(OPEN_ID_KEY, id);
       state.currentFileId = id;
+      state.openFileIds = [id];
+      writeOpenIds(state.openFileIds);
       return;
     }
     var exists = false;
@@ -184,6 +208,18 @@ export function ensureLibrary() {
     }
     state.currentFileId = exists ? openId : files[0].id;
     storageSet(OPEN_ID_KEY, state.currentFileId);
+    var known = {};
+    files.forEach(function (file) {
+      known[file.id] = true;
+    });
+    state.openFileIds = readOpenIds().filter(function (id) {
+      return known[id];
+    });
+    if (state.currentFileId && state.openFileIds.indexOf(state.currentFileId) < 0) {
+      state.openFileIds.unshift(state.currentFileId);
+    }
+    if (!state.openFileIds.length && state.currentFileId) state.openFileIds = [state.currentFileId];
+    writeOpenIds(state.openFileIds);
     saveOpenToLibrary();
   }
 

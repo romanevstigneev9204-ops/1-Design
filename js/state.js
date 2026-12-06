@@ -64,5 +64,6 @@ export var state = {
   presenceChannel: null,
   screen: "editor",
   currentFileId: null,
+  openFileIds: [],
   fileQuery: ""
 };

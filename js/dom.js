@@ -7,7 +7,7 @@ export function bindDom() {
   dom.layerTree = document.getElementById("layer-tree");
   dom.layerSearch = document.getElementById("layer-search");
   dom.pageList = document.getElementById("page-list");
-  dom.pageTabs = document.getElementById("page-tabs");
+  dom.fileTabs = document.getElementById("file-tabs");
   dom.propertiesMount = document.getElementById("properties-mount");
   dom.statusCanvas = document.getElementById("status-canvas");
   dom.statusCount = document.getElementById("status-count");

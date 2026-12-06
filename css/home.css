@@ -12,13 +12,8 @@
 }
 
 .app.is-home .workspace,
-.app.is-home .statusbar,
-.app.is-home .page-tabs-bar {
+.app.is-home .statusbar {
   display: none;
-}
-
-.app.is-home .brand {
-  border-right: 0;
 }
 
 .home-inner {

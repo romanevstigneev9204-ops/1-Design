@@ -33,9 +33,10 @@ export function markSelection() {
       if (button.getAttribute("data-page") === state.currentPageId) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     });
-    if (dom.pageTabs) {
-      dom.pageTabs.querySelectorAll(".page-tab").forEach(function (tab) {
-        tab.setAttribute("aria-selected", tab.getAttribute("data-page") === state.currentPageId ? "true" : "false");
+    if (dom.fileTabs) {
+      dom.fileTabs.querySelectorAll(".page-tab").forEach(function (tab) {
+        var on = state.screen === "editor" && tab.getAttribute("data-file") === state.currentFileId;
+        tab.setAttribute("aria-selected", on ? "true" : "false");
       });
     }
   }
