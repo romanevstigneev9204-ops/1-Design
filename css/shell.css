@@ -29,13 +29,29 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--muted);
+  cursor: pointer;
 }
 
 .brand-home svg {
   width: 18px;
   height: 18px;
   display: block;
+}
+
+.brand-home:hover,
+.brand-home[aria-current="true"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.brand-home:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .page-tabs-bar {

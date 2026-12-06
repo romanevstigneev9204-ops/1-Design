@@ -14,6 +14,7 @@
     <link rel="preload" href="css/dock.css" as="style">
     <link rel="preload" href="css/overlays.css" as="style">
     <link rel="preload" href="css/later.css" as="style">
+    <link rel="preload" href="css/home.css" as="style">
     <link rel="modulepreload" href="js/app.js">
     <link rel="stylesheet" href="styles.css">
     <script>
@@ -80,12 +81,12 @@
     <div class="app">
       <header class="topbar">
         <div class="brand">
-          <span class="brand-home" role="img" aria-label="Главная">
+          <button type="button" class="brand-home" id="go-home" aria-label="Главная" title="Главная">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4.2 10.7 12 4.2l7.8 6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
               <path d="M6.5 9.9V19.5h11V9.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
             </svg>
-          </span>
+          </button>
         </div>
         <div class="page-tabs-bar">
           <div class="page-tabs" id="page-tabs" role="tablist" aria-label="Страницы"></div>
@@ -118,6 +119,20 @@
           <p class="topbar-meta">Прототип, версия 1</p>
         </div>
       </header>
+
+      <section class="home-screen" id="home-screen" hidden>
+        <div class="home-inner">
+          <header class="home-head">
+            <h1 class="home-title">Файлы</h1>
+            <button type="button" class="home-new" id="home-new">Новый файл</button>
+          </header>
+          <label class="home-search-wrap">
+            <span class="home-search-label">Поиск по файлам</span>
+            <input id="home-search" class="home-search" type="search" placeholder="Поиск по файлам" autocomplete="off" spellcheck="false">
+          </label>
+          <div id="home-list" class="home-list"></div>
+        </div>
+      </section>
 
       <div class="workspace">
         <aside class="sidebar sidebar-left" id="sidebar-left" aria-label="Страницы и слои">

@@ -6,6 +6,7 @@ import "./model/tree.js";
 import "./model/parent.js";
 import { createPage } from "./model/document.js";
 import { loadSavedFile } from "./model/persist.js";
+import { bindHome } from "./render/home.js";
 import "./render/html.js";
 import "./render/controls.js";
 import "./render/canvas.js";
@@ -66,6 +67,7 @@ function boot() {
     state.selectedId = page.frames[0].id;
     state.selectedIds = [state.selectedId];
   }
+  bindHome();
   renderPalette();
   render();
 }

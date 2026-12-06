@@ -10,6 +10,10 @@ export var VERSION_KEY = "fesco-prototype-versions";
 
 export var COPY_KEY = "fesco-prototype-copy";
 
+export var FILES_KEY = "fesco-prototype-files";
+
+export var OPEN_ID_KEY = "fesco-prototype-open-id";
+
 export function settleFormTitles(list) {
     (list || []).forEach(function (page) {
       (page.frames || []).forEach(function (frame) {
@@ -57,13 +61,136 @@ export function ensureCanvasChrome(frame) {
 
 export function scheduleSave() {
     if (state.historyMute) return;
+    if (state.screen === "home") return;
     if (state.saveTimer) clearTimeout(state.saveTimer);
     state.saveTimer = setTimeout(writeFile, 200);
+  }
+
+function storageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (error) {
+      return null;
+    }
+  }
+
+function storageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+export function readFiles() {
+    try {
+      var list = JSON.parse(storageGet(FILES_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+export function writeFiles(list) {
+    storageSet(FILES_KEY, JSON.stringify(list || []));
+  }
+
+export function countForms(pages) {
+    var n = 0;
+    (pages || []).forEach(function (page) {
+      n += (page.frames || []).length;
+    });
+    return n;
+  }
+
+export function fileMatches(file, query) {
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return true;
+    if (String(file.name || "").toLowerCase().indexOf(q) !== -1) return true;
+    var pages = file.state && file.state.pages ? file.state.pages : [];
+    for (var i = 0; i < pages.length; i += 1) {
+      var page = pages[i];
+      if (String(page.title || "").toLowerCase().indexOf(q) !== -1) return true;
+      var frames = page.frames || [];
+      for (var j = 0; j < frames.length; j += 1) {
+        var frame = frames[j];
+        if (String(frame.name || "").toLowerCase().indexOf(q) !== -1) return true;
+        if (String(frame.title || "").toLowerCase().indexOf(q) !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+export function nextFileName(list) {
+    var used = {};
+    (list || []).forEach(function (file) {
+      used[file.name] = true;
+    });
+    var n = 1;
+    while (used["Файл " + n]) n += 1;
+    return "Файл " + n;
+  }
+
+export function saveOpenToLibrary() {
+    if (!state.currentFileId || state.screen === "home") return;
+    var files = readFiles();
+    var snapshot = captureState();
+    var found = false;
+    for (var i = 0; i < files.length; i += 1) {
+      if (files[i].id === state.currentFileId) {
+        files[i].state = snapshot;
+        files[i].updatedAt = Date.now();
+        if (!files[i].name) files[i].name = nextFileName(files);
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      files.unshift({
+        id: state.currentFileId,
+        name: nextFileName(files),
+        updatedAt: Date.now(),
+        state: snapshot
+      });
+    }
+    writeFiles(files);
+    storageSet(OPEN_ID_KEY, state.currentFileId);
+  }
+
+export function ensureLibrary() {
+    var files = readFiles();
+    var openId = storageGet(OPEN_ID_KEY);
+    if (!files.length) {
+      var id = openId || "file-" + Date.now();
+      files = [
+        {
+          id: id,
+          name: "Файл 1",
+          updatedAt: Date.now(),
+          state: captureState()
+        }
+      ];
+      writeFiles(files);
+      storageSet(OPEN_ID_KEY, id);
+      state.currentFileId = id;
+      return;
+    }
+    var exists = false;
+    if (openId) {
+      files.forEach(function (file) {
+        if (file.id === openId) exists = true;
+      });
+    }
+    state.currentFileId = exists ? openId : files[0].id;
+    storageSet(OPEN_ID_KEY, state.currentFileId);
+    saveOpenToLibrary();
   }
 
 export function writeFile() {
     try {
       localStorage.setItem(FILE_KEY, JSON.stringify(captureState()));
+      saveOpenToLibrary();
     } catch (error) {
       /* private mode can refuse storage */
     }

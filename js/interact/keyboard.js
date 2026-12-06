@@ -18,6 +18,10 @@ import { disarmTool, selectCanvasTool } from "./tools.js";
 
 export function bindKeyboard() {
 document.addEventListener("keydown", function (event) {
+    if (state.screen === "home") {
+      if (event.code === "Space" && !isTyping(event)) event.preventDefault();
+      return;
+    }
     if (event.code === "Space") {
       if (isTyping(event)) return;
       event.preventDefault();

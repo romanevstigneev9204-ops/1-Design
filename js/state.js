@@ -61,5 +61,8 @@ export var state = {
   activeDockGroup: null,
   menuKind: null,
   tabId: "tab-" + Math.random().toString(36).slice(2, 8),
-  presenceChannel: null
+  presenceChannel: null,
+  screen: "editor",
+  currentFileId: null,
+  fileQuery: ""
 };
