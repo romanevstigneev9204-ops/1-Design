@@ -9,9 +9,8 @@
   position: relative;
   z-index: 30;
   height: var(--header);
-  display: grid;
-  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
-  align-items: center;
+  display: flex;
+  align-items: stretch;
   background: var(--topbar);
   border: 1px solid var(--chrome-frame);
 }
@@ -21,7 +20,8 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding-left: 14px;
+  padding: 0 12px 0 14px;
+  border-right: 1px solid var(--line);
 }
 
 .brand-mark {
@@ -34,9 +34,176 @@
 }
 
 .brand h1 {
-  font-size: 14px;
-  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
   letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.page-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 0 6px;
+}
+
+.page-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.page-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+  user-select: none;
+}
+
+.page-tab.is-single {
+  padding-right: 10px;
+}
+
+.page-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.page-tab[aria-selected="true"] {
+  background: var(--prop-well);
+  color: var(--text);
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .page-tab[aria-selected="true"] {
+  background: #14161b;
+  color: #f3f5f8;
+}
+
+.page-tab-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  opacity: 0.7;
+}
+
+.page-tab[aria-selected="true"] .page-tab-icon {
+  opacity: 1;
+}
+
+.page-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-tab-close-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.page-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0;
+  visibility: hidden;
+  cursor: pointer;
+}
+
+.page-tab:hover .page-tab-close,
+.page-tab:focus-within .page-tab-close,
+.page-tab[aria-selected="true"] .page-tab-close {
+  opacity: 0.78;
+  visibility: visible;
+}
+
+.page-tab-close:hover {
+  background: var(--hover-strong);
+  opacity: 1;
+}
+
+.page-tab .page-tab-close:disabled,
+.page-tab:hover .page-tab-close:disabled,
+.page-tab[aria-selected="true"] .page-tab-close:disabled {
+  background: transparent;
+  cursor: default;
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+.page-tab-close:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  opacity: 1;
+}
+
+.page-tab-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.page-tab-add svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.page-tab-add:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.page-tab:focus-visible,
+.page-tab-add:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .doc-name {
@@ -49,14 +216,15 @@
 }
 
 .topbar-side {
-  grid-column: 2 / -1;
-  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
   width: max-content;
   max-width: 100%;
   min-width: 0;
+  margin-left: auto;
+  padding-left: 8px;
   margin-right: 14px;
   white-space: nowrap;
 }
@@ -201,13 +369,13 @@
     min-height: 100dvh;
   }
 
-  .topbar,
   .workspace {
     grid-template-columns: 1fr;
   }
 
   .topbar {
     height: auto;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 12px 14px;
   }
@@ -218,15 +386,18 @@
     margin-right: 0;
   }
 
+  .brand {
+    border-right: 0;
+  }
+
   .topbar-meta {
-    justify-self: start;
     text-align: left;
   }
 
   .topbar-side {
-    grid-column: 1;
-    justify-self: start;
+    margin-left: 0;
     margin-right: 0;
+    padding-left: 0;
     flex-wrap: wrap;
     white-space: normal;
   }

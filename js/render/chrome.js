@@ -33,6 +33,11 @@ export function markSelection() {
       if (button.getAttribute("data-page") === state.currentPageId) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     });
+    if (dom.pageTabs) {
+      dom.pageTabs.querySelectorAll(".page-tab").forEach(function (tab) {
+        tab.setAttribute("aria-selected", tab.getAttribute("data-page") === state.currentPageId ? "true" : "false");
+      });
+    }
   }
 
 export function syncDocName() {

@@ -154,6 +154,80 @@ export function renameIcon() {
     );
   }
 
+function pageTabIcon() {
+    return (
+      '<svg class="page-tab-icon" viewBox="0 0 16 16" aria-hidden="true">' +
+      '<path d="M4.2 2.8h5.1L11.8 5.4v7.8H4.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path>' +
+      '<path d="M9.2 2.8v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path>' +
+      "</svg>"
+    );
+  }
+
+function pageTabCloseIcon() {
+    return (
+      '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true">' +
+      '<path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>' +
+      "</svg>"
+    );
+  }
+
+function onPageChromeClick(event) {
+    var lastWrap = event.target.closest(".page-delete-wrap.is-last, .page-tab-close-wrap.is-last");
+    if (lastWrap) {
+      state.statusNote = "Нельзя удалить последнюю страницу";
+      renderStatus();
+      return true;
+    }
+    var remove = event.target.closest("[data-delete]");
+    if (remove) {
+      event.preventDefault();
+      event.stopPropagation();
+      deletePage(remove.getAttribute("data-delete"));
+      return true;
+    }
+    var pageEl = event.target.closest("[data-page]");
+    if (!pageEl) return false;
+    showPage(pageEl.getAttribute("data-page"));
+    return true;
+  }
+
+export function renderPageTabs() {
+    if (!dom.pageTabs) return;
+    var canDelete = state.pages.length > 1;
+    dom.pageTabs.innerHTML = state.pages
+      .map(function (page) {
+        var selected = page.id === state.currentPageId;
+        return (
+          '<div class="page-tab' +
+          (canDelete ? "" : " is-single") +
+          '" role="tab" data-page="' +
+          page.id +
+          '" aria-selected="' +
+          (selected ? "true" : "false") +
+          '" tabindex="' +
+          (selected ? "0" : "-1") +
+          '" title="' +
+          escapeHtml(page.title) +
+          '">' +
+          pageTabIcon() +
+          '<span class="page-tab-title">' +
+          escapeHtml(page.title) +
+          "</span>" +
+          (canDelete
+            ? '<span class="page-tab-close-wrap" title="Закрыть страницу"><button type="button" class="page-tab-close" data-delete="' +
+              page.id +
+              '" aria-label="Закрыть страницу">' +
+              pageTabCloseIcon() +
+              "</button></span>"
+            : "") +
+          "</div>"
+        );
+      })
+      .join("");
+    var active = dom.pageTabs.querySelector('.page-tab[aria-selected="true"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }
+
 export function renderPageList() {
     var canDelete = state.pages.length > 1;
     dom.pageList.innerHTML = state.pages
@@ -186,6 +260,7 @@ export function renderPageList() {
         );
       })
       .join("");
+    renderPageTabs();
   }
 
 export function bindPages() {
@@ -195,25 +270,25 @@ dom.pageList.addEventListener("click", function (event) {
       startRename(rename.getAttribute("data-rename"));
       return;
     }
-    var lastWrap = event.target.closest(".page-delete-wrap.is-last");
-    if (lastWrap) {
-      state.statusNote = "Нельзя удалить последнюю страницу";
-      renderStatus();
-      return;
-    }
-    var remove = event.target.closest("[data-delete]");
-    if (remove) {
-      deletePage(remove.getAttribute("data-delete"));
-      return;
-    }
-    var button = event.target.closest("[data-page]");
-    if (!button) return;
-    showPage(button.getAttribute("data-page"));
+    onPageChromeClick(event);
   });
 dom.pageList.addEventListener("dblclick", function (event) {
     var button = event.target.closest("[data-page]");
     if (!button) return;
     startRename(button.getAttribute("data-page"));
   });
+if (dom.pageTabs) {
+    dom.pageTabs.addEventListener("click", onPageChromeClick);
+    dom.pageTabs.addEventListener("keydown", function (event) {
+      if (event.target.closest(".page-tab-close")) return;
+      if (event.key !== "Enter" && event.key !== " ") return;
+      var tab = event.target.closest(".page-tab");
+      if (!tab) return;
+      event.preventDefault();
+      showPage(tab.getAttribute("data-page"));
+    });
+  }
 document.getElementById("add-page").addEventListener("click", addPage);
+var addTab = document.getElementById("add-page-tab");
+if (addTab) addTab.addEventListener("click", addPage);
 }
